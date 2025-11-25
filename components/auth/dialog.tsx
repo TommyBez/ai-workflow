@@ -1,8 +1,8 @@
-"use client";
+'use client'
 
-import { type ReactNode, useState } from "react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { type ReactNode, useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -10,19 +10,19 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { signIn, signUp } from "@/lib/auth-client";
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
+import { signIn, signUp } from '@/lib/auth-client'
 import {
   getEnabledAuthProviders,
   getSingleProvider,
-} from "@/lib/auth-providers";
+} from '@/lib/auth-providers'
 
 type AuthDialogProps = {
-  children?: ReactNode;
-};
+  children?: ReactNode
+}
 
 const VercelIcon = () => (
   <svg
@@ -35,7 +35,7 @@ const VercelIcon = () => (
     <title>Vercel</title>
     <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
   </svg>
-);
+)
 
 const GitHubIcon = () => (
   <svg
@@ -48,7 +48,7 @@ const GitHubIcon = () => (
     <title>GitHub</title>
     <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
   </svg>
-);
+)
 
 const GoogleIcon = () => (
   <svg
@@ -75,7 +75,7 @@ const GoogleIcon = () => (
       fill="currentColor"
     />
   </svg>
-);
+)
 
 const EmailIcon = () => (
   <svg
@@ -94,60 +94,60 @@ const EmailIcon = () => (
       strokeWidth={2}
     />
   </svg>
-);
+)
 
-type Provider = "email" | "github" | "google" | "vercel";
+type Provider = 'email' | 'github' | 'google' | 'vercel'
 
 const getProviderIcon = (provider: Provider) => {
   switch (provider) {
-    case "vercel":
-      return <VercelIcon />;
-    case "github":
-      return <GitHubIcon />;
-    case "google":
-      return <GoogleIcon />;
-    case "email":
-      return <EmailIcon />;
+    case 'vercel':
+      return <VercelIcon />
+    case 'github':
+      return <GitHubIcon />
+    case 'google':
+      return <GoogleIcon />
+    case 'email':
+      return <EmailIcon />
     default:
-      return <EmailIcon />;
+      return <EmailIcon />
   }
-};
+}
 
 const getProviderLabel = (provider: Provider) => {
   switch (provider) {
-    case "vercel":
-      return "Vercel";
-    case "github":
-      return "GitHub";
-    case "google":
-      return "Google";
-    case "email":
-      return "Email";
+    case 'vercel':
+      return 'Vercel'
+    case 'github':
+      return 'GitHub'
+    case 'google':
+      return 'Google'
+    case 'email':
+      return 'Email'
     default:
-      return "Email";
+      return 'Email'
   }
-};
+}
 
-const getButtonText = (loading: boolean, mode: "signin" | "signup") => {
+const getButtonText = (loading: boolean, mode: 'signin' | 'signup') => {
   if (loading) {
-    return "Loading...";
+    return 'Loading...'
   }
-  return mode === "signup" ? "Sign Up" : "Sign In";
-};
+  return mode === 'signup' ? 'Sign Up' : 'Sign In'
+}
 
 type EmailFormProps = {
-  mode: "signin" | "signup";
-  name: string;
-  email: string;
-  password: string;
-  error: string;
-  loading: boolean;
-  onNameChange: (name: string) => void;
-  onEmailChange: (email: string) => void;
-  onPasswordChange: (password: string) => void;
-  onSubmit: (e: React.FormEvent) => void;
-  onToggleMode: () => void;
-};
+  mode: 'signin' | 'signup'
+  name: string
+  email: string
+  password: string
+  error: string
+  loading: boolean
+  onNameChange: (name: string) => void
+  onEmailChange: (email: string) => void
+  onPasswordChange: (password: string) => void
+  onSubmit: (e: React.FormEvent) => void
+  onToggleMode: () => void
+}
 
 const EmailForm = ({
   mode,
@@ -164,7 +164,7 @@ const EmailForm = ({
 }: EmailFormProps) => (
   <div className="space-y-4">
     <form className="space-y-4" onSubmit={onSubmit}>
-      {mode === "signup" && (
+      {mode === 'signup' && (
         <div className="space-y-2">
           <Label className="ml-1" htmlFor="name">
             Name
@@ -217,23 +217,23 @@ const EmailForm = ({
         onClick={onToggleMode}
         type="button"
       >
-        {mode === "signin"
+        {mode === 'signin'
           ? "Don't have an account? Sign up"
-          : "Already have an account? Sign in"}
+          : 'Already have an account? Sign in'}
       </button>
     </div>
   </div>
-);
+)
 
 type SocialButtonsProps = {
   enabledProviders: {
-    vercel: boolean;
-    github: boolean;
-    google: boolean;
-  };
-  onSignIn: (provider: "github" | "google" | "vercel") => void;
-  loadingProvider: "github" | "google" | "vercel" | null;
-};
+    vercel: boolean
+    github: boolean
+    google: boolean
+  }
+  onSignIn: (provider: 'github' | 'google' | 'vercel') => void
+  loadingProvider: 'github' | 'google' | 'vercel' | null
+}
 
 const SocialButtons = ({
   enabledProviders,
@@ -245,60 +245,60 @@ const SocialButtons = ({
       <Button
         className="w-full"
         disabled={loadingProvider !== null}
-        onClick={() => onSignIn("vercel")}
+        onClick={() => onSignIn('vercel')}
         type="button"
         variant="outline"
       >
         <VercelIcon />
-        {loadingProvider === "vercel" ? "Loading..." : "Sign In with Vercel"}
+        {loadingProvider === 'vercel' ? 'Loading...' : 'Sign In with Vercel'}
       </Button>
     )}
     {enabledProviders.github && (
       <Button
         className="w-full"
         disabled={loadingProvider !== null}
-        onClick={() => onSignIn("github")}
+        onClick={() => onSignIn('github')}
         type="button"
         variant="outline"
       >
         <GitHubIcon />
-        {loadingProvider === "github" ? "Loading..." : "Sign In with GitHub"}
+        {loadingProvider === 'github' ? 'Loading...' : 'Sign In with GitHub'}
       </Button>
     )}
     {enabledProviders.google && (
       <Button
         className="w-full"
         disabled={loadingProvider !== null}
-        onClick={() => onSignIn("google")}
+        onClick={() => onSignIn('google')}
         type="button"
         variant="outline"
       >
         <GoogleIcon />
-        {loadingProvider === "google" ? "Loading..." : "Sign In with Google"}
+        {loadingProvider === 'google' ? 'Loading...' : 'Sign In with Google'}
       </Button>
     )}
   </div>
-);
+)
 
 type UseAuthHandlers = {
   handleSocialSignIn: (
-    provider: "github" | "google" | "vercel"
-  ) => Promise<void>;
-  handleEmailAuth: (e: React.FormEvent) => Promise<void>;
-  toggleMode: () => void;
-};
+    provider: 'github' | 'google' | 'vercel',
+  ) => Promise<void>
+  handleEmailAuth: (e: React.FormEvent) => Promise<void>
+  toggleMode: () => void
+}
 
 type AuthHandlersOptions = {
-  mode: "signin" | "signup";
-  setMode: (newMode: "signin" | "signup") => void;
-  email: string;
-  password: string;
-  name: string;
-  setError: (error: string) => void;
-  setLoading: (loading: boolean) => void;
-  setLoadingProvider: (provider: "github" | "google" | "vercel" | null) => void;
-  setOpen: (open: boolean) => void;
-};
+  mode: 'signin' | 'signup'
+  setMode: (newMode: 'signin' | 'signup') => void
+  email: string
+  password: string
+  name: string
+  setError: (error: string) => void
+  setLoading: (loading: boolean) => void
+  setLoadingProvider: (provider: 'github' | 'google' | 'vercel' | null) => void
+  setOpen: (open: boolean) => void
+}
 
 const useAuthHandlers = (options: AuthHandlersOptions): UseAuthHandlers => {
   const {
@@ -311,93 +311,93 @@ const useAuthHandlers = (options: AuthHandlersOptions): UseAuthHandlers => {
     setLoading,
     setLoadingProvider,
     setOpen,
-  } = options;
+  } = options
 
   const handleSocialSignIn = async (
-    provider: "github" | "google" | "vercel"
+    provider: 'github' | 'google' | 'vercel',
   ) => {
     try {
-      setLoadingProvider(provider);
-      await signIn.social({ provider, callbackURL: "/" });
+      setLoadingProvider(provider)
+      await signIn.social({ provider, callbackURL: '/' })
     } catch {
-      toast.error(`Failed to sign in with ${getProviderLabel(provider)}`);
-      setLoadingProvider(null);
+      toast.error(`Failed to sign in with ${getProviderLabel(provider)}`)
+      setLoadingProvider(null)
     }
-  };
+  }
 
   const toggleMode = () => {
-    setMode(mode === "signin" ? "signup" : "signin");
-    setError("");
-  };
+    setMode(mode === 'signin' ? 'signup' : 'signin')
+    setError('')
+  }
 
   const handleSignUp = async () => {
     const signUpResponse = await signUp.email({
       email,
       password,
       name,
-    });
+    })
     if (signUpResponse.error) {
-      setError(signUpResponse.error.message || "Sign up failed");
-      return false;
+      setError(signUpResponse.error.message || 'Sign up failed')
+      return false
     }
 
     const signInResponse = await signIn.email({
       email,
       password,
-    });
+    })
     if (signInResponse.error) {
-      setError(signInResponse.error.message || "Sign in failed");
-      return false;
+      setError(signInResponse.error.message || 'Sign in failed')
+      return false
     }
 
-    toast.success("Account created and signed in successfully!");
-    return true;
-  };
+    toast.success('Account created and signed in successfully!')
+    return true
+  }
 
   const handleSignIn = async () => {
     const response = await signIn.email({
       email,
       password,
-    });
+    })
     if (response.error) {
-      setError(response.error.message || "Sign in failed");
-      return false;
+      setError(response.error.message || 'Sign in failed')
+      return false
     }
 
-    toast.success("Signed in successfully!");
-    return true;
-  };
+    toast.success('Signed in successfully!')
+    return true
+  }
 
   const handleEmailAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+    e.preventDefault()
+    setError('')
+    setLoading(true)
 
     try {
       const success =
-        mode === "signup" ? await handleSignUp() : await handleSignIn();
+        mode === 'signup' ? await handleSignUp() : await handleSignIn()
       if (success) {
-        setOpen(false);
+        setOpen(false)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed");
+      setError(err instanceof Error ? err.message : 'Authentication failed')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return {
     handleSocialSignIn,
     handleEmailAuth,
     toggleMode,
-  };
-};
+  }
+}
 
 type SingleProviderButtonProps = {
-  provider: Provider;
-  loadingProvider: "github" | "google" | "vercel" | null;
-  onSignIn: (provider: "github" | "google" | "vercel") => Promise<void>;
-};
+  provider: Provider
+  loadingProvider: 'github' | 'google' | 'vercel' | null
+  onSignIn: (provider: 'github' | 'google' | 'vercel') => Promise<void>
+}
 
 const SingleProviderButton = ({
   provider,
@@ -406,33 +406,33 @@ const SingleProviderButton = ({
 }: SingleProviderButtonProps) => (
   <Button
     disabled={loadingProvider !== null}
-    onClick={() => onSignIn(provider as "github" | "google" | "vercel")}
+    onClick={() => onSignIn(provider as 'github' | 'google' | 'vercel')}
     size="sm"
     variant="default"
   >
     {getProviderIcon(provider)}
     {loadingProvider === provider
-      ? "Loading..."
+      ? 'Loading...'
       : `Sign in with ${getProviderLabel(provider)}`}
   </Button>
-);
+)
 
 type EmailOnlyDialogProps = {
-  children: ReactNode;
-  open: boolean;
-  mode: "signin" | "signup";
-  name: string;
-  email: string;
-  password: string;
-  error: string;
-  loading: boolean;
-  onOpenChange: (open: boolean) => void;
-  onNameChange: (name: string) => void;
-  onEmailChange: (email: string) => void;
-  onPasswordChange: (password: string) => void;
-  onSubmit: (e: React.FormEvent) => void;
-  onToggleMode: () => void;
-};
+  children: ReactNode
+  open: boolean
+  mode: 'signin' | 'signup'
+  name: string
+  email: string
+  password: string
+  error: string
+  loading: boolean
+  onOpenChange: (open: boolean) => void
+  onNameChange: (name: string) => void
+  onEmailChange: (email: string) => void
+  onPasswordChange: (password: string) => void
+  onSubmit: (e: React.FormEvent) => void
+  onToggleMode: () => void
+}
 
 const EmailOnlyDialog = ({
   children,
@@ -461,12 +461,12 @@ const EmailOnlyDialog = ({
     <DialogContent className="sm:max-w-md">
       <DialogHeader>
         <DialogTitle>
-          {mode === "signin" ? "Sign In" : "Create Account"}
+          {mode === 'signin' ? 'Sign In' : 'Create Account'}
         </DialogTitle>
         <DialogDescription>
-          {mode === "signin"
-            ? "Sign in to your account to continue"
-            : "Create a new account to get started"}
+          {mode === 'signin'
+            ? 'Sign in to your account to continue'
+            : 'Create a new account to get started'}
         </DialogDescription>
       </DialogHeader>
 
@@ -485,18 +485,18 @@ const EmailOnlyDialog = ({
       />
     </DialogContent>
   </Dialog>
-);
+)
 
 type MultiProviderDialogProps = EmailOnlyDialogProps & {
   enabledProviders: {
-    vercel: boolean;
-    github: boolean;
-    google: boolean;
-    email: boolean;
-  };
-  loadingProvider: "github" | "google" | "vercel" | null;
-  onSignIn: (provider: "github" | "google" | "vercel") => Promise<void>;
-};
+    vercel: boolean
+    github: boolean
+    google: boolean
+    email: boolean
+  }
+  loadingProvider: 'github' | 'google' | 'vercel' | null
+  onSignIn: (provider: 'github' | 'google' | 'vercel') => Promise<void>
+}
 
 const MultiProviderDialog = ({
   children,
@@ -520,7 +520,7 @@ const MultiProviderDialog = ({
   const hasSocialProviders =
     enabledProviders.vercel ||
     enabledProviders.github ||
-    enabledProviders.google;
+    enabledProviders.google
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -534,12 +534,12 @@ const MultiProviderDialog = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {mode === "signin" ? "Sign In" : "Create Account"}
+            {mode === 'signin' ? 'Sign In' : 'Create Account'}
           </DialogTitle>
           <DialogDescription>
-            {mode === "signin"
-              ? "Choose how you want to sign in to continue"
-              : "Create a new account to get started"}
+            {mode === 'signin'
+              ? 'Choose how you want to sign in to continue'
+              : 'Create a new account to get started'}
           </DialogDescription>
         </DialogHeader>
 
@@ -583,23 +583,23 @@ const MultiProviderDialog = ({
         </div>
       </DialogContent>
     </Dialog>
-  );
-};
+  )
+}
 
 export const AuthDialog = ({ children }: AuthDialogProps) => {
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   const [loadingProvider, setLoadingProvider] = useState<
-    "github" | "google" | "vercel" | null
-  >(null);
+    'github' | 'google' | 'vercel' | null
+  >(null)
 
-  const enabledProviders = getEnabledAuthProviders();
-  const singleProvider = getSingleProvider();
+  const enabledProviders = getEnabledAuthProviders()
+  const singleProvider = getSingleProvider()
 
   const { handleSocialSignIn, handleEmailAuth, toggleMode } = useAuthHandlers({
     mode,
@@ -611,19 +611,19 @@ export const AuthDialog = ({ children }: AuthDialogProps) => {
     setLoading,
     setLoadingProvider,
     setOpen,
-  });
+  })
 
-  if (singleProvider && singleProvider !== "email") {
+  if (singleProvider && singleProvider !== 'email') {
     return (
       <SingleProviderButton
         loadingProvider={loadingProvider}
         onSignIn={handleSocialSignIn}
         provider={singleProvider}
       />
-    );
+    )
   }
 
-  if (singleProvider === "email") {
+  if (singleProvider === 'email') {
     return (
       <EmailOnlyDialog
         email={email}
@@ -642,7 +642,7 @@ export const AuthDialog = ({ children }: AuthDialogProps) => {
       >
         {children}
       </EmailOnlyDialog>
-    );
+    )
   }
 
   return (
@@ -666,5 +666,5 @@ export const AuthDialog = ({ children }: AuthDialogProps) => {
     >
       {children}
     </MultiProviderDialog>
-  );
-};
+  )
+}

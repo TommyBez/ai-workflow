@@ -1,4 +1,4 @@
-'use client';
+'use client'
 
 import {
   Select,
@@ -8,13 +8,13 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from '@/components/ui/select'
 
 interface TimezoneSelectProps {
-  value: string;
-  onValueChange: (value: string) => void;
-  disabled?: boolean;
-  id?: string;
+  value: string
+  onValueChange: (value: string) => void
+  disabled?: boolean
+  id?: string
 }
 
 const TIMEZONES = [
@@ -96,11 +96,16 @@ const TIMEZONES = [
     label: 'Other',
     zones: [{ value: 'UTC', label: 'UTC (Coordinated Universal Time)' }],
   },
-];
+]
 
-export function TimezoneSelect({ value, onValueChange, disabled, id }: TimezoneSelectProps) {
+export function TimezoneSelect({
+  value,
+  onValueChange,
+  disabled,
+  id,
+}: TimezoneSelectProps) {
   return (
-    <Select value={value} onValueChange={onValueChange} disabled={disabled}>
+    <Select disabled={disabled} onValueChange={onValueChange} value={value}>
       <SelectTrigger id={id}>
         <SelectValue placeholder="Select timezone" />
       </SelectTrigger>
@@ -117,5 +122,5 @@ export function TimezoneSelect({ value, onValueChange, disabled, id }: TimezoneS
         ))}
       </SelectContent>
     </Select>
-  );
+  )
 }

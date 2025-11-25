@@ -1,12 +1,12 @@
-"use client";
+'use client'
 
-import { useAtom, useAtomValue } from "jotai";
-import { ArrowUp } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import { Shimmer } from "@/components/ai-elements/shimmer";
-import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api-client";
+import { useAtom, useAtomValue } from 'jotai'
+import { ArrowUp } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { Shimmer } from '@/components/ai-elements/shimmer'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api-client'
 import {
   currentWorkflowIdAtom,
   currentWorkflowNameAtom,
@@ -14,227 +14,224 @@ import {
   isGeneratingAtom,
   nodesAtom,
   selectedNodeAtom,
-} from "@/lib/workflow-store";
+} from '@/lib/workflow-store'
 
 type AIPromptProps = {
-  workflowId?: string;
-  onWorkflowCreated?: (workflowId: string) => void;
-};
+  workflowId?: string
+  onWorkflowCreated?: (workflowId: string) => void
+}
 
 export function AIPrompt({ workflowId, onWorkflowCreated }: AIPromptProps) {
-  const [isGenerating, setIsGenerating] = useAtom(isGeneratingAtom);
-  const [prompt, setPrompt] = useState("");
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const nodes = useAtomValue(nodesAtom);
-  const [edges, setEdges] = useAtom(edgesAtom);
-  const [_nodes, setNodes] = useAtom(nodesAtom);
-  const [_currentWorkflowId, setCurrentWorkflowId] = useAtom(currentWorkflowIdAtom);
-  const [_currentWorkflowName, setCurrentWorkflowName] = useAtom(currentWorkflowNameAtom);
-  const [_selectedNodeId, setSelectedNodeId] = useAtom(selectedNodeAtom);
+  const [isGenerating, setIsGenerating] = useAtom(isGeneratingAtom)
+  const [prompt, setPrompt] = useState('')
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [isFocused, setIsFocused] = useState(false)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const nodes = useAtomValue(nodesAtom)
+  const [edges, setEdges] = useAtom(edgesAtom)
+  const [_nodes, setNodes] = useAtom(nodesAtom)
+  const [_currentWorkflowId, setCurrentWorkflowId] = useAtom(
+    currentWorkflowIdAtom,
+  )
+  const [_currentWorkflowName, setCurrentWorkflowName] = useAtom(
+    currentWorkflowNameAtom,
+  )
+  const [_selectedNodeId, setSelectedNodeId] = useAtom(selectedNodeAtom)
 
   // Filter out placeholder "add" nodes to get real nodes
-  const realNodes = nodes.filter((node) => node.type !== "add");
-  const hasNodes = realNodes.length > 0;
+  const realNodes = nodes.filter((node) => node.type !== 'add')
+  const hasNodes = realNodes.length > 0
 
   // Focus input when Cmd/Ctrl + K is pressed
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        inputRef.current?.focus()
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown)
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, []);
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
 
   const handleFocus = () => {
-    setIsExpanded(true);
-    setIsFocused(true);
-  };
+    setIsExpanded(true)
+    setIsFocused(true)
+  }
 
   const handleBlur = () => {
-    setIsFocused(false);
+    setIsFocused(false)
     if (!prompt.trim()) {
-      setIsExpanded(false);
+      setIsExpanded(false)
     }
-  };
+  }
 
   const handleGenerate = useCallback(
     async (e: React.FormEvent) => {
-      e.preventDefault();
-      
+      e.preventDefault()
+
       if (!prompt.trim() || isGenerating) {
-        return;
+        return
       }
 
-      setIsGenerating(true);
+      setIsGenerating(true)
 
       try {
         // Send existing workflow data for context when modifying
         const existingWorkflow = hasNodes
           ? { nodes: realNodes, edges, name: _currentWorkflowName }
-          : undefined;
-        
-        console.log("[AI Prompt] Generating workflow");
-        console.log("[AI Prompt] Has nodes:", hasNodes);
-        console.log("[AI Prompt] Sending existing workflow:", !!existingWorkflow);
+          : undefined
+
+        console.log('[AI Prompt] Generating workflow')
+        console.log('[AI Prompt] Has nodes:', hasNodes)
+        console.log(
+          '[AI Prompt] Sending existing workflow:',
+          !!existingWorkflow,
+        )
         if (existingWorkflow) {
           console.log(
-            "[AI Prompt] Existing workflow:",
+            '[AI Prompt] Existing workflow:',
             existingWorkflow.nodes.length,
-            "nodes,",
+            'nodes,',
             existingWorkflow.edges.length,
-            "edges"
-          );
+            'edges',
+          )
         }
-        
+
         // Use streaming API with incremental updates
         const workflowData = await api.ai.generateStream(
           prompt,
           (partialData) => {
             // Update UI incrementally with animated edges
-            const edgesWithAnimatedType = (partialData.edges || []).map((edge) => ({
-              ...edge,
-              type: "animated",
-            }));
+            const edgesWithAnimatedType = (partialData.edges || []).map(
+              (edge) => ({
+                ...edge,
+                type: 'animated',
+              }),
+            )
 
             // Validate: ensure only ONE trigger node exists
             const triggerNodes = (partialData.nodes || []).filter(
-              (node) => node.data?.type === "trigger"
-            );
+              (node) => node.data?.type === 'trigger',
+            )
 
-            let validEdges = edgesWithAnimatedType;
+            let validEdges = edgesWithAnimatedType
 
             if (triggerNodes.length > 1) {
               // Keep only the first trigger and all non-trigger nodes
-              const firstTrigger = triggerNodes[0];
+              const firstTrigger = triggerNodes[0]
               const nonTriggerNodes = (partialData.nodes || []).filter(
-                (node) => node.data?.type !== "trigger"
-              );
-              partialData.nodes = [firstTrigger, ...nonTriggerNodes];
+                (node) => node.data?.type !== 'trigger',
+              )
+              partialData.nodes = [firstTrigger, ...nonTriggerNodes]
 
               // Remove edges connected to removed triggers
-              const removedTriggerIds = triggerNodes.slice(1).map((n) => n.id);
+              const removedTriggerIds = triggerNodes.slice(1).map((n) => n.id)
               validEdges = edgesWithAnimatedType.filter(
                 (edge) =>
-                  !removedTriggerIds.includes(edge.source) &&
-                  !removedTriggerIds.includes(edge.target)
-              );
+                  !(
+                    removedTriggerIds.includes(edge.source) ||
+                    removedTriggerIds.includes(edge.target)
+                  ),
+              )
             }
 
             // Update the canvas incrementally
-            setNodes(partialData.nodes || []);
-            setEdges(validEdges);
+            setNodes(partialData.nodes || [])
+            setEdges(validEdges)
             if (partialData.name) {
-              setCurrentWorkflowName(partialData.name);
+              setCurrentWorkflowName(partialData.name)
             }
           },
-          existingWorkflow
-        );
-        
-        console.log("[AI Prompt] Received final workflow data");
-        console.log("[AI Prompt] Nodes:", workflowData.nodes?.length || 0);
-        console.log("[AI Prompt] Edges:", workflowData.edges?.length || 0);
+          existingWorkflow,
+        )
+
+        console.log('[AI Prompt] Received final workflow data')
+        console.log('[AI Prompt] Nodes:', workflowData.nodes?.length || 0)
+        console.log('[AI Prompt] Edges:', workflowData.edges?.length || 0)
 
         // Use edges from workflow data with animated type
         const finalEdges = (workflowData.edges || []).map((edge) => ({
           ...edge,
-          type: "animated",
-        }));
+          type: 'animated',
+        }))
 
         // Validate: check for blank/incomplete nodes
-        console.log("[AI Prompt] Validating nodes:", workflowData.nodes);
+        console.log('[AI Prompt] Validating nodes:', workflowData.nodes)
         const incompleteNodes = (workflowData.nodes || []).filter((node) => {
-          const nodeType = node.data?.type;
-          const config = node.data?.config || {};
-          
+          const nodeType = node.data?.type
+          const config = node.data?.config || {}
+
           console.log(`[AI Prompt] Checking node ${node.id}:`, {
             type: nodeType,
             config,
             hasActionType: !!config.actionType,
             hasTriggerType: !!config.triggerType,
-          });
-          
+          })
+
           // Check trigger nodes
-          if (nodeType === "trigger") {
-            return !config.triggerType;
+          if (nodeType === 'trigger') {
+            return !config.triggerType
           }
-          
+
           // Check action nodes
-          if (nodeType === "action") {
-            return !config.actionType;
+          if (nodeType === 'action') {
+            return !config.actionType
           }
-          
+
           // Allow other node types (condition, transform) without strict validation
-          return false;
-        });
+          return false
+        })
 
         if (incompleteNodes.length > 0) {
           console.error(
-            "[AI Prompt] AI generated incomplete nodes:",
-            incompleteNodes
-          );
+            '[AI Prompt] AI generated incomplete nodes:',
+            incompleteNodes,
+          )
           console.error(
-            "[AI Prompt] Full workflow data:",
-            JSON.stringify(workflowData, null, 2)
-          );
+            '[AI Prompt] Full workflow data:',
+            JSON.stringify(workflowData, null, 2),
+          )
           throw new Error(
-            `Cannot create workflow: The AI tried to create ${incompleteNodes.length} incomplete node(s). The requested action type may not be supported. Please try a different description using supported actions: Send Email, Send Slack Message, Create Ticket, Database Query, HTTP Request, Generate Text, or Generate Image.`
-          );
+            `Cannot create workflow: The AI tried to create ${incompleteNodes.length} incomplete node(s). The requested action type may not be supported. Please try a different description using supported actions: Send Email, Send Slack Message, Create Ticket, Database Query, HTTP Request, Generate Text, or Generate Image.`,
+          )
         }
 
         // If no workflowId, create a new workflow
-        if (!workflowId) {
-          const newWorkflow = await api.workflow.create({
-            name: workflowData.name || "AI Generated Workflow",
-            description: workflowData.description || "",
-            nodes: workflowData.nodes || [],
-            edges: finalEdges,
-          });
+        if (workflowId) {
+          setCurrentWorkflowId(workflowId)
+
+          console.log('[AI Prompt] Updating existing workflow:', workflowId)
+          console.log(
+            '[AI Prompt] Has existingWorkflow context:',
+            !!existingWorkflow,
+          )
 
           // State already updated by streaming callback
-          setCurrentWorkflowId(newWorkflow.id);
-          
-          toast.success("Created workflow");
-          
-          // Notify parent component to redirect
-          if (onWorkflowCreated) {
-            onWorkflowCreated(newWorkflow.id);
-          }
-        } else {
-          setCurrentWorkflowId(workflowId);
-          
-          console.log("[AI Prompt] Updating existing workflow:", workflowId);
-          console.log("[AI Prompt] Has existingWorkflow context:", !!existingWorkflow);
-          
-          // State already updated by streaming callback
           if (existingWorkflow) {
-            console.log("[AI Prompt] REPLACING workflow with AI response");
+            console.log('[AI Prompt] REPLACING workflow with AI response')
             console.log(
-              "[AI Prompt] Replacing",
+              '[AI Prompt] Replacing',
               realNodes.length,
-              "nodes with",
+              'nodes with',
               workflowData.nodes?.length || 0,
-              "nodes"
-            );
+              'nodes',
+            )
           } else {
-            console.log("[AI Prompt] Setting workflow for empty canvas");
-            
-            toast.success("Generated workflow");
+            console.log('[AI Prompt] Setting workflow for empty canvas')
+
+            toast.success('Generated workflow')
           }
 
           const selectedNode = workflowData.nodes?.find(
-            (n: { selected?: boolean }) => n.selected
-          );
+            (n: { selected?: boolean }) => n.selected,
+          )
           if (selectedNode) {
-            setSelectedNodeId(selectedNode.id);
+            setSelectedNodeId(selectedNode.id)
           }
 
           // Save the updated workflow
@@ -243,18 +240,35 @@ export function AIPrompt({ workflowId, onWorkflowCreated }: AIPromptProps) {
             description: workflowData.description,
             nodes: workflowData.nodes,
             edges: finalEdges,
-          });
+          })
+        } else {
+          const newWorkflow = await api.workflow.create({
+            name: workflowData.name || 'AI Generated Workflow',
+            description: workflowData.description || '',
+            nodes: workflowData.nodes || [],
+            edges: finalEdges,
+          })
+
+          // State already updated by streaming callback
+          setCurrentWorkflowId(newWorkflow.id)
+
+          toast.success('Created workflow')
+
+          // Notify parent component to redirect
+          if (onWorkflowCreated) {
+            onWorkflowCreated(newWorkflow.id)
+          }
         }
 
         // Clear and close
-        setPrompt("");
-        setIsExpanded(false);
-        inputRef.current?.blur();
+        setPrompt('')
+        setIsExpanded(false)
+        inputRef.current?.blur()
       } catch (error) {
-        console.error("Failed to generate workflow:", error);
-        toast.error("Failed to generate workflow");
+        console.error('Failed to generate workflow:', error)
+        toast.error('Failed to generate workflow')
       } finally {
-        setIsGenerating(false);
+        setIsGenerating(false)
       }
     },
     [
@@ -271,18 +285,18 @@ export function AIPrompt({ workflowId, onWorkflowCreated }: AIPromptProps) {
       setCurrentWorkflowName,
       setSelectedNodeId,
       onWorkflowCreated,
-    ]
-  );
+    ],
+  )
 
   return (
     <>
       {/* Always visible prompt input */}
-      <div 
+      <div
+        className="-translate-x-1/2 absolute bottom-4 left-1/2 z-10 px-4"
         ref={containerRef}
-        className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 px-4"
         style={{
-          width: isExpanded ? "min(100%, 42rem)" : "20rem",
-          transition: "width 150ms ease-out",
+          width: isExpanded ? 'min(100%, 42rem)' : '20rem',
+          transition: 'width 150ms ease-out',
         }}
       >
         <form
@@ -290,44 +304,40 @@ export function AIPrompt({ workflowId, onWorkflowCreated }: AIPromptProps) {
           onSubmit={handleGenerate}
         >
           {isGenerating && prompt ? (
-            <Shimmer className="flex-1 text-sm whitespace-pre-wrap" duration={2}>
+            <Shimmer
+              className="flex-1 whitespace-pre-wrap text-sm"
+              duration={2}
+            >
               {prompt}
             </Shimmer>
           ) : (
             <textarea
-              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground resize-none min-h-[24px] max-h-[200px] py-0"
+              className="max-h-[200px] min-h-[24px] flex-1 resize-none bg-transparent py-0 text-sm outline-none placeholder:text-muted-foreground"
               disabled={isGenerating}
               onBlur={handleBlur}
               onChange={(e) => {
-                setPrompt(e.target.value);
-                e.target.style.height = 'auto';
-                e.target.style.height = `${e.target.scrollHeight}px`;
+                setPrompt(e.target.value)
+                e.target.style.height = 'auto'
+                e.target.style.height = `${e.target.scrollHeight}px`
               }}
               onFocus={handleFocus}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleGenerate(e as any);
+                  e.preventDefault()
+                  handleGenerate(e as any)
                 }
               }}
-              placeholder={isFocused ? "Describe your workflow with natural language..." : "Ask AI..."}
+              placeholder={
+                isFocused
+                  ? 'Describe your workflow with natural language...'
+                  : 'Ask AI...'
+              }
               ref={inputRef}
               rows={1}
               value={prompt}
             />
           )}
-          {!prompt.trim() && !isGenerating && !isFocused ? (
-            <Button
-              className="shrink-0 h-auto p-0 text-xs text-muted-foreground hover:bg-transparent"
-              onClick={() => inputRef.current?.focus()}
-              type="button"
-              variant="ghost"
-            >
-              <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-                <span className="text-xs">⌘</span>K
-              </kbd>
-            </Button>
-          ) : (
+          {prompt.trim() || isGenerating || isFocused ? (
             <Button
               className="shrink-0"
               disabled={!prompt.trim() || isGenerating}
@@ -336,10 +346,20 @@ export function AIPrompt({ workflowId, onWorkflowCreated }: AIPromptProps) {
             >
               <ArrowUp className="size-4" />
             </Button>
+          ) : (
+            <Button
+              className="h-auto shrink-0 p-0 text-muted-foreground text-xs hover:bg-transparent"
+              onClick={() => inputRef.current?.focus()}
+              type="button"
+              variant="ghost"
+            >
+              <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-medium font-mono text-[10px] text-muted-foreground opacity-100">
+                <span className="text-xs">⌘</span>K
+              </kbd>
+            </Button>
           )}
         </form>
       </div>
     </>
-  );
+  )
 }
-

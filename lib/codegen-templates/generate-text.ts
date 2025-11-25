@@ -50,4 +50,4 @@ export async function generateTextStep(input: {
   });
   
   return { text };
-}`;
+}`

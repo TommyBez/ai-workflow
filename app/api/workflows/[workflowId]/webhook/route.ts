@@ -1,16 +1,16 @@
-import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
-import { start } from "workflow/api";
-import { db } from "@/lib/db";
-import { workflowExecutions, workflows } from "@/lib/db/schema";
-import { executeWorkflow } from "@/lib/workflow-executor.workflow";
-import type { WorkflowEdge, WorkflowNode } from "@/lib/workflow-store";
+import { eq } from 'drizzle-orm'
+import { NextResponse } from 'next/server'
+import { start } from 'workflow/api'
+import { db } from '@/lib/db'
+import { workflowExecutions, workflows } from '@/lib/db/schema'
+import { executeWorkflow } from '@/lib/workflow-executor.workflow'
+import type { WorkflowEdge, WorkflowNode } from '@/lib/workflow-store'
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+}
 
 // biome-ignore lint/nursery/useMaxParams: Background execution requires all workflow context
 async function executeWorkflowBackground(
@@ -18,17 +18,17 @@ async function executeWorkflowBackground(
   workflowId: string,
   nodes: WorkflowNode[],
   edges: WorkflowEdge[],
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
 ) {
   try {
-    console.log("[Webhook] Starting execution:", executionId);
+    console.log('[Webhook] Starting execution:', executionId)
 
-    console.log("[Webhook] Calling executeWorkflow with:", {
+    console.log('[Webhook] Calling executeWorkflow with:', {
       nodeCount: nodes.length,
       edgeCount: edges.length,
       hasExecutionId: !!executionId,
       workflowId,
-    });
+    })
 
     start(executeWorkflow, [
       {
@@ -38,64 +38,64 @@ async function executeWorkflowBackground(
         executionId,
         workflowId,
       },
-    ]);
+    ])
 
-    console.log("[Webhook] Workflow started successfully");
+    console.log('[Webhook] Workflow started successfully')
   } catch (error) {
-    console.error("[Webhook] Error during execution:", error);
+    console.error('[Webhook] Error during execution:', error)
     console.error(
-      "[Webhook] Error stack:",
-      error instanceof Error ? error.stack : "N/A"
-    );
+      '[Webhook] Error stack:',
+      error instanceof Error ? error.stack : 'N/A',
+    )
 
     await db
       .update(workflowExecutions)
       .set({
-        status: "error",
-        error: error instanceof Error ? error.message : "Unknown error",
+        status: 'error',
+        error: error instanceof Error ? error.message : 'Unknown error',
         completedAt: new Date(),
       })
-      .where(eq(workflowExecutions.id, executionId));
+      .where(eq(workflowExecutions.id, executionId))
   }
 }
 
 export function OPTIONS() {
-  return NextResponse.json({}, { headers: corsHeaders });
+  return NextResponse.json({}, { headers: corsHeaders })
 }
 
 export async function POST(
   request: Request,
-  context: { params: Promise<{ workflowId: string }> }
+  context: { params: Promise<{ workflowId: string }> },
 ) {
   try {
-    const { workflowId } = await context.params;
+    const { workflowId } = await context.params
 
     // Get workflow (no auth required for webhook triggers)
     const workflow = await db.query.workflows.findFirst({
       where: eq(workflows.id, workflowId),
-    });
+    })
 
     if (!workflow) {
       return NextResponse.json(
-        { error: "Workflow not found" },
-        { status: 404, headers: corsHeaders }
-      );
+        { error: 'Workflow not found' },
+        { status: 404, headers: corsHeaders },
+      )
     }
 
     // Verify this is a webhook-triggered workflow
     const triggerNode = (workflow.nodes as WorkflowNode[]).find(
-      (node) => node.data.type === "trigger"
-    );
+      (node) => node.data.type === 'trigger',
+    )
 
-    if (!triggerNode || triggerNode.data.config?.triggerType !== "Webhook") {
+    if (!triggerNode || triggerNode.data.config?.triggerType !== 'Webhook') {
       return NextResponse.json(
-        { error: "This workflow is not configured for webhook triggers" },
-        { status: 400, headers: corsHeaders }
-      );
+        { error: 'This workflow is not configured for webhook triggers' },
+        { status: 400, headers: corsHeaders },
+      )
     }
 
     // Parse request body
-    const body = await request.json().catch(() => ({}));
+    const body = await request.json().catch(() => ({}))
 
     // Create execution record
     const [execution] = await db
@@ -103,12 +103,12 @@ export async function POST(
       .values({
         workflowId,
         userId: workflow.userId,
-        status: "running",
+        status: 'running',
         input: body,
       })
-      .returning();
+      .returning()
 
-    console.log("[Webhook] Created execution:", execution.id);
+    console.log('[Webhook] Created execution:', execution.id)
 
     // Execute the workflow in the background (don't await)
     executeWorkflowBackground(
@@ -116,25 +116,25 @@ export async function POST(
       workflowId,
       workflow.nodes as WorkflowNode[],
       workflow.edges as WorkflowEdge[],
-      body
-    );
+      body,
+    )
 
     // Return immediately with the execution ID
     return NextResponse.json(
       {
         executionId: execution.id,
-        status: "running",
+        status: 'running',
       },
-      { headers: corsHeaders }
-    );
+      { headers: corsHeaders },
+    )
   } catch (error) {
-    console.error("[Webhook] Failed to start workflow execution:", error);
+    console.error('[Webhook] Failed to start workflow execution:', error)
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : "Failed to execute workflow",
+          error instanceof Error ? error.message : 'Failed to execute workflow',
       },
-      { status: 500, headers: corsHeaders }
-    );
+      { status: 500, headers: corsHeaders },
+    )
   }
 }

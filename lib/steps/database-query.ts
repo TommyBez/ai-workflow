@@ -4,34 +4,34 @@
  * SECURITY PATTERN - External Secret Store:
  * Step fetches credentials using workflow ID reference
  */
-import "server-only";
+import 'server-only'
 
-import { sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import { fetchCredentials } from "../credential-fetcher";
+import { sql } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
+import { fetchCredentials } from '../credential-fetcher'
 
 type DatabaseQueryInput = {
-  integrationId?: string;
-  dbQuery?: string;
-  query?: string;
-};
+  integrationId?: string
+  dbQuery?: string
+  query?: string
+}
 
 type DatabaseQueryResult = {
-  status: string;
-  rows?: unknown;
-  count?: number;
-  error?: string;
-};
+  status: string
+  rows?: unknown
+  count?: number
+  error?: string
+}
 
 function validateInput(input: DatabaseQueryInput): string | null {
-  const queryString = input.dbQuery || input.query;
+  const queryString = input.dbQuery || input.query
 
-  if (!queryString || queryString.trim() === "") {
-    return "SQL query is required";
+  if (!queryString || queryString.trim() === '') {
+    return 'SQL query is required'
   }
 
-  return null;
+  return null
 }
 
 function createDatabaseClient(databaseUrl: string): postgres.Sql {
@@ -39,44 +39,44 @@ function createDatabaseClient(databaseUrl: string): postgres.Sql {
     max: 1,
     connect_timeout: 10,
     idle_timeout: 20,
-  });
+  })
 }
 
 async function executeQuery(
   client: postgres.Sql,
-  queryString: string
+  queryString: string,
 ): Promise<unknown> {
-  const db = drizzle(client);
-  return await db.execute(sql.raw(queryString));
+  const db = drizzle(client)
+  return await db.execute(sql.raw(queryString))
 }
 
 function getErrorMessage(error: unknown): string {
   if (!(error instanceof Error)) {
-    return "Unknown database error";
+    return 'Unknown database error'
   }
 
-  const errorMessage = error.message;
+  const errorMessage = error.message
 
-  if (errorMessage.includes("ECONNREFUSED")) {
-    return "Connection refused. Please check your database URL and ensure the database is running.";
+  if (errorMessage.includes('ECONNREFUSED')) {
+    return 'Connection refused. Please check your database URL and ensure the database is running.'
   }
-  if (errorMessage.includes("ENOTFOUND")) {
-    return "Database host not found. Please check your database URL.";
+  if (errorMessage.includes('ENOTFOUND')) {
+    return 'Database host not found. Please check your database URL.'
   }
-  if (errorMessage.includes("authentication failed")) {
-    return "Authentication failed. Please check your database credentials.";
+  if (errorMessage.includes('authentication failed')) {
+    return 'Authentication failed. Please check your database credentials.'
   }
-  if (errorMessage.includes("does not exist")) {
-    return `Database error: ${errorMessage}`;
+  if (errorMessage.includes('does not exist')) {
+    return `Database error: ${errorMessage}`
   }
 
-  return errorMessage;
+  return errorMessage
 }
 
 async function cleanupClient(client: postgres.Sql | null): Promise<void> {
   if (client) {
     try {
-      await client.end();
+      await client.end()
     } catch {
       // Ignore errors during cleanup
     }
@@ -84,50 +84,50 @@ async function cleanupClient(client: postgres.Sql | null): Promise<void> {
 }
 
 export async function databaseQueryStep(
-  input: DatabaseQueryInput
+  input: DatabaseQueryInput,
 ): Promise<DatabaseQueryResult> {
-  "use step";
+  'use step'
 
-  const validationError = validateInput(input);
+  const validationError = validateInput(input)
   if (validationError) {
     return {
-      status: "error",
+      status: 'error',
       error: validationError,
-    };
+    }
   }
 
   const credentials = input.integrationId
     ? await fetchCredentials(input.integrationId)
-    : {};
+    : {}
 
-  const databaseUrl = credentials.DATABASE_URL;
+  const databaseUrl = credentials.DATABASE_URL
 
   if (!databaseUrl) {
     return {
-      status: "error",
+      status: 'error',
       error:
-        "DATABASE_URL is not configured. Please add it in Project Integrations.",
-    };
+        'DATABASE_URL is not configured. Please add it in Project Integrations.',
+    }
   }
 
-  const queryString = (input.dbQuery || input.query) as string;
-  let client: postgres.Sql | null = null;
+  const queryString = (input.dbQuery || input.query) as string
+  let client: postgres.Sql | null = null
 
   try {
-    client = createDatabaseClient(databaseUrl);
-    const result = await executeQuery(client, queryString);
-    await client.end();
+    client = createDatabaseClient(databaseUrl)
+    const result = await executeQuery(client, queryString)
+    await client.end()
 
     return {
-      status: "success",
+      status: 'success',
       rows: result,
       count: Array.isArray(result) ? result.length : 0,
-    };
+    }
   } catch (error) {
-    await cleanupClient(client);
+    await cleanupClient(client)
     return {
-      status: "error",
+      status: 'error',
       error: getErrorMessage(error),
-    };
+    }
   }
 }

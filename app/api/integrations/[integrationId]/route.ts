@@ -1,25 +1,25 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
 import {
   deleteIntegration,
   getIntegration,
   type IntegrationConfig,
   updateIntegration,
-} from "@/lib/db/integrations";
+} from '@/lib/db/integrations'
 
 export type GetIntegrationResponse = {
-  id: string;
-  name: string;
-  type: string;
-  config: IntegrationConfig;
-  createdAt: string;
-  updatedAt: string;
-};
+  id: string
+  name: string
+  type: string
+  config: IntegrationConfig
+  createdAt: string
+  updatedAt: string
+}
 
 export type UpdateIntegrationRequest = {
-  name?: string;
-  config?: IntegrationConfig;
-};
+  name?: string
+  config?: IntegrationConfig
+}
 
 /**
  * GET /api/integrations/[integrationId]
@@ -27,25 +27,25 @@ export type UpdateIntegrationRequest = {
  */
 export async function GET(
   request: Request,
-  context: { params: Promise<{ integrationId: string }> }
+  context: { params: Promise<{ integrationId: string }> },
 ) {
   try {
-    const { integrationId } = await context.params;
+    const { integrationId } = await context.params
     const session = await auth.api.getSession({
       headers: request.headers,
-    });
+    })
 
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const integration = await getIntegration(integrationId, session.user.id);
+    const integration = await getIntegration(integrationId, session.user.id)
 
     if (!integration) {
       return NextResponse.json(
-        { error: "Integration not found" },
-        { status: 404 }
-      );
+        { error: 'Integration not found' },
+        { status: 404 },
+      )
     }
 
     const response: GetIntegrationResponse = {
@@ -55,18 +55,18 @@ export async function GET(
       config: integration.config,
       createdAt: integration.createdAt.toISOString(),
       updatedAt: integration.updatedAt.toISOString(),
-    };
+    }
 
-    return NextResponse.json(response);
+    return NextResponse.json(response)
   } catch (error) {
-    console.error("Failed to get integration:", error);
+    console.error('Failed to get integration:', error)
     return NextResponse.json(
       {
-        error: "Failed to get integration",
-        details: error instanceof Error ? error.message : "Unknown error",
+        error: 'Failed to get integration',
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }
 
@@ -76,31 +76,31 @@ export async function GET(
  */
 export async function PUT(
   request: Request,
-  context: { params: Promise<{ integrationId: string }> }
+  context: { params: Promise<{ integrationId: string }> },
 ) {
   try {
-    const { integrationId } = await context.params;
+    const { integrationId } = await context.params
     const session = await auth.api.getSession({
       headers: request.headers,
-    });
+    })
 
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body: UpdateIntegrationRequest = await request.json();
+    const body: UpdateIntegrationRequest = await request.json()
 
     const integration = await updateIntegration(
       integrationId,
       session.user.id,
-      body
-    );
+      body,
+    )
 
     if (!integration) {
       return NextResponse.json(
-        { error: "Integration not found" },
-        { status: 404 }
-      );
+        { error: 'Integration not found' },
+        { status: 404 },
+      )
     }
 
     const response: GetIntegrationResponse = {
@@ -110,18 +110,18 @@ export async function PUT(
       config: integration.config,
       createdAt: integration.createdAt.toISOString(),
       updatedAt: integration.updatedAt.toISOString(),
-    };
+    }
 
-    return NextResponse.json(response);
+    return NextResponse.json(response)
   } catch (error) {
-    console.error("Failed to update integration:", error);
+    console.error('Failed to update integration:', error)
     return NextResponse.json(
       {
-        error: "Failed to update integration",
-        details: error instanceof Error ? error.message : "Unknown error",
+        error: 'Failed to update integration',
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }
 
@@ -131,36 +131,36 @@ export async function PUT(
  */
 export async function DELETE(
   request: Request,
-  context: { params: Promise<{ integrationId: string }> }
+  context: { params: Promise<{ integrationId: string }> },
 ) {
   try {
-    const { integrationId } = await context.params;
+    const { integrationId } = await context.params
     const session = await auth.api.getSession({
       headers: request.headers,
-    });
+    })
 
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const success = await deleteIntegration(integrationId, session.user.id);
+    const success = await deleteIntegration(integrationId, session.user.id)
 
     if (!success) {
       return NextResponse.json(
-        { error: "Integration not found" },
-        { status: 404 }
-      );
+        { error: 'Integration not found' },
+        { status: 404 },
+      )
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Failed to delete integration:", error);
+    console.error('Failed to delete integration:', error)
     return NextResponse.json(
       {
-        error: "Failed to delete integration",
-        details: error instanceof Error ? error.message : "Unknown error",
+        error: 'Failed to delete integration',
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }

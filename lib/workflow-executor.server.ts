@@ -1,60 +1,60 @@
-import "server-only";
+import 'server-only'
 
-import { eq } from "drizzle-orm";
-import { z } from "zod";
-import type { SchemaField } from "../components/workflow/config/schema-builder";
-import { db } from "./db";
-import { workflowExecutionLogs } from "./db/schema";
-import { getStep, hasStep } from "./steps";
-import { redactSensitiveData } from "./utils/redact";
-import { type NodeOutputs, processConfigTemplates } from "./utils/template";
-import type { WorkflowEdge, WorkflowNode } from "./workflow-store";
+import { eq } from 'drizzle-orm'
+import { z } from 'zod'
+import type { SchemaField } from '../components/workflow/config/schema-builder'
+import { db } from './db'
+import { workflowExecutionLogs } from './db/schema'
+import { getStep, hasStep } from './steps'
+import { redactSensitiveData } from './utils/redact'
+import { type NodeOutputs, processConfigTemplates } from './utils/template'
+import type { WorkflowEdge, WorkflowNode } from './workflow-store'
 
 type NodeExecutionLog = {
-  logId?: string;
-  startTime: number;
-};
+  logId?: string
+  startTime: number
+}
 
 type ExecutionResult = {
-  success: boolean;
-  data?: unknown;
-  error?: string;
-};
+  success: boolean
+  data?: unknown
+  error?: string
+}
 
 export type WorkflowExecutionContext = {
-  executionId?: string;
-  userId?: string;
-  workflowId?: string;
-  input?: Record<string, unknown>;
-};
+  executionId?: string
+  userId?: string
+  workflowId?: string
+  input?: Record<string, unknown>
+}
 
 /**
  * Add description to Zod type if present
  */
 function addDescription(
   zodType: z.ZodTypeAny,
-  description?: string
+  description?: string,
 ): z.ZodTypeAny {
-  return description ? zodType.describe(description) : zodType;
+  return description ? zodType.describe(description) : zodType
 }
 
 /**
  * Convert array type to Zod schema
  */
 function arrayToZod(field: SchemaField): z.ZodTypeAny {
-  if (field.itemType === "string") {
-    return z.array(z.string());
+  if (field.itemType === 'string') {
+    return z.array(z.string())
   }
-  if (field.itemType === "number") {
-    return z.array(z.number());
+  if (field.itemType === 'number') {
+    return z.array(z.number())
   }
-  if (field.itemType === "boolean") {
-    return z.array(z.boolean());
+  if (field.itemType === 'boolean') {
+    return z.array(z.boolean())
   }
-  if (field.itemType === "object" && field.fields) {
-    return z.array(schemaFieldsToZod(field.fields));
+  if (field.itemType === 'object' && field.fields) {
+    return z.array(schemaFieldsToZod(field.fields))
   }
-  return z.array(z.any());
+  return z.array(z.any())
 }
 
 /**
@@ -62,110 +62,110 @@ function arrayToZod(field: SchemaField): z.ZodTypeAny {
  */
 function objectToZod(field: SchemaField): z.ZodTypeAny {
   if (field.fields && field.fields.length > 0) {
-    return schemaFieldsToZod(field.fields);
+    return schemaFieldsToZod(field.fields)
   }
-  return z.object({});
+  return z.object({})
 }
 
 /**
  * Convert a single SchemaField to Zod type
  */
 function fieldToZodType(field: SchemaField): z.ZodTypeAny {
-  let zodType: z.ZodTypeAny;
+  let zodType: z.ZodTypeAny
 
   switch (field.type) {
-    case "string":
-      zodType = z.string();
-      break;
-    case "number":
-      zodType = z.number();
-      break;
-    case "boolean":
-      zodType = z.boolean();
-      break;
-    case "array":
-      zodType = arrayToZod(field);
-      break;
-    case "object":
-      zodType = objectToZod(field);
-      break;
+    case 'string':
+      zodType = z.string()
+      break
+    case 'number':
+      zodType = z.number()
+      break
+    case 'boolean':
+      zodType = z.boolean()
+      break
+    case 'array':
+      zodType = arrayToZod(field)
+      break
+    case 'object':
+      zodType = objectToZod(field)
+      break
     default:
-      zodType = z.any();
+      zodType = z.any()
   }
 
-  return addDescription(zodType, field.description);
+  return addDescription(zodType, field.description)
 }
 
 /**
  * Convert SchemaField[] to Zod schema
  */
 function schemaFieldsToZod(
-  fields: SchemaField[]
+  fields: SchemaField[],
 ): z.ZodObject<Record<string, z.ZodTypeAny>> {
-  const shape: Record<string, z.ZodTypeAny> = {};
+  const shape: Record<string, z.ZodTypeAny> = {}
 
   for (const field of fields) {
-    shape[field.name] = fieldToZodType(field);
+    shape[field.name] = fieldToZodType(field)
   }
 
-  return z.object(shape);
+  return z.object(shape)
 }
 
 class ServerWorkflowExecutor {
-  private readonly nodes: Map<string, WorkflowNode>;
-  private readonly edges: WorkflowEdge[];
-  private readonly results: Map<string, ExecutionResult>;
-  private readonly nodeOutputs: NodeOutputs = {};
-  private readonly context: WorkflowExecutionContext;
-  private readonly executionLogs: Map<string, NodeExecutionLog> = new Map();
+  private readonly nodes: Map<string, WorkflowNode>
+  private readonly edges: WorkflowEdge[]
+  private readonly results: Map<string, ExecutionResult>
+  private readonly nodeOutputs: NodeOutputs = {}
+  private readonly context: WorkflowExecutionContext
+  private readonly executionLogs: Map<string, NodeExecutionLog> = new Map()
 
   constructor(
     nodes: WorkflowNode[],
     edges: WorkflowEdge[],
-    context: WorkflowExecutionContext = {}
+    context: WorkflowExecutionContext = {},
   ) {
-    this.nodes = new Map(nodes.map((n) => [n.id, n]));
-    this.edges = edges;
-    this.results = new Map();
-    this.context = context;
+    this.nodes = new Map(nodes.map((n) => [n.id, n]))
+    this.edges = edges
+    this.results = new Map()
+    this.context = context
   }
 
   private getNextNodes(nodeId: string): string[] {
     return this.edges
       .filter((edge) => edge.source === nodeId)
-      .map((edge) => edge.target);
+      .map((edge) => edge.target)
   }
 
   private getTriggerNodes(): WorkflowNode[] {
-    const nodesWithIncoming = new Set(this.edges.map((e) => e.target));
+    const nodesWithIncoming = new Set(this.edges.map((e) => e.target))
     return Array.from(this.nodes.values()).filter(
-      (node) => node.data.type === "trigger" && !nodesWithIncoming.has(node.id)
-    );
+      (node) => node.data.type === 'trigger' && !nodesWithIncoming.has(node.id),
+    )
   }
 
   private async startNodeExecution(
     node: WorkflowNode,
-    input?: unknown
+    input?: unknown,
   ): Promise<void> {
     if (!this.context.executionId) {
-      return;
+      return
     }
 
     try {
       // Get a meaningful node name based on label, action type, or trigger type
-      let nodeName = node.data.label;
+      let nodeName = node.data.label
       if (!nodeName) {
-        if (node.data.type === "action") {
-          nodeName = (node.data.config?.actionType as string) || "Action";
-        } else if (node.data.type === "trigger") {
-          nodeName = (node.data.config?.triggerType as string) || "Trigger";
+        if (node.data.type === 'action') {
+          nodeName = (node.data.config?.actionType as string) || 'Action'
+        } else if (node.data.type === 'trigger') {
+          nodeName = (node.data.config?.triggerType as string) || 'Trigger'
         } else {
-          nodeName = node.data.type;
+          nodeName = node.data.type
         }
       }
 
       // Redact sensitive data from input before storing
-      const redactedInput = redactSensitiveData(input);
+      const redactedInput = redactSensitiveData(input)
 
       const [log] = await db
         .insert(workflowExecutionLogs)
@@ -174,16 +174,16 @@ class ServerWorkflowExecutor {
           nodeId: node.id,
           nodeName,
           nodeType: node.data.type,
-          status: "running",
+          status: 'running',
           input: redactedInput,
           startedAt: new Date(),
         })
-        .returning();
+        .returning()
 
       this.executionLogs.set(node.id, {
         logId: log.id,
         startTime: Date.now(),
-      });
+      })
     } catch {
       // Silently fail
     }
@@ -191,24 +191,24 @@ class ServerWorkflowExecutor {
 
   private async completeNodeExecution(
     node: WorkflowNode,
-    status: "success" | "error",
+    status: 'success' | 'error',
     output?: unknown,
-    error?: string
+    error?: string,
   ): Promise<void> {
     if (!this.context.executionId) {
-      return;
+      return
     }
 
-    const logInfo = this.executionLogs.get(node.id);
+    const logInfo = this.executionLogs.get(node.id)
     if (!logInfo?.logId) {
-      return;
+      return
     }
 
     try {
-      const duration = Date.now() - logInfo.startTime;
+      const duration = Date.now() - logInfo.startTime
 
       // Redact sensitive data from output before storing
-      const redactedOutput = redactSensitiveData(output);
+      const redactedOutput = redactSensitiveData(output)
 
       await db
         .update(workflowExecutionLogs)
@@ -219,7 +219,7 @@ class ServerWorkflowExecutor {
           completedAt: new Date(),
           duration: duration.toString(),
         })
-        .where(eq(workflowExecutionLogs.id, logInfo.logId));
+        .where(eq(workflowExecutionLogs.id, logInfo.logId))
     } catch {
       // Silently fail
     }
@@ -229,371 +229,371 @@ class ServerWorkflowExecutor {
     _node: WorkflowNode,
     actionType: string,
     _nodeConfig: Record<string, unknown>,
-    processedConfig: Record<string, unknown>
+    processedConfig: Record<string, unknown>,
   ): Promise<ExecutionResult> {
     try {
       // Check if we have a step function for this action type
       if (hasStep(actionType)) {
-        const stepFn = getStep(actionType);
+        const stepFn = getStep(actionType)
         if (!stepFn) {
           return {
             success: false,
             error: `Step function not found for action type: ${actionType}`,
-          };
+          }
         }
 
         // Execute the step function with the processed config
         // Steps will fetch their own credentials based on integrationId in the config
-        const result = await stepFn(processedConfig);
+        const result = await stepFn(processedConfig)
 
         return {
           success: true,
           data: result,
-        };
+        }
       }
 
       // Fallback for actions without step functions
       return {
         success: true,
-        data: { status: 200, message: "Action executed successfully" },
-      };
+        data: { status: 200, message: 'Action executed successfully' },
+      }
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
-      };
+        error: error instanceof Error ? error.message : 'Unknown error',
+      }
     }
   }
 
   private buildConditionVariables(): {
-    idToVarName: Map<string, string>;
+    idToVarName: Map<string, string>
   } {
-    const idToVarName = new Map<string, string>();
+    const idToVarName = new Map<string, string>()
 
     for (const [nodeId, output] of Object.entries(this.nodeOutputs)) {
       // Create a safe variable name from the node label, or use node ID if label is empty
-      const baseName = output.label.trim() || `node_${nodeId}`;
-      const varName = baseName.replace(/[^a-zA-Z0-9_$]/g, "_");
+      const baseName = output.label.trim() || `node_${nodeId}`
+      const varName = baseName.replace(/[^a-zA-Z0-9_$]/g, '_')
 
       // Store mapping for node ID
-      idToVarName.set(nodeId, varName);
+      idToVarName.set(nodeId, varName)
     }
 
-    return { idToVarName };
+    return { idToVarName }
   }
 
   private transformConditionExpression(
     condition: string,
     labelToVarName: Map<string, string>,
-    idToVarName: Map<string, string>
+    idToVarName: Map<string, string>,
   ): string {
-    let transformedCondition = condition;
+    let transformedCondition = condition
 
     // First, handle template syntax: {{@nodeId:Label.field}} or {{@nodeId:Label}}
-    const templatePattern = /\{\{@([^:]+):([^}]+)\}\}/g;
+    const templatePattern = /\{\{@([^:]+):([^}]+)\}\}/g
     transformedCondition = transformedCondition.replace(
       templatePattern,
       (match, nodeId, rest) => {
         // Get the variable name for this node ID
-        const varName = idToVarName.get(nodeId);
+        const varName = idToVarName.get(nodeId)
         if (!varName) {
-          return match;
+          return match
         }
 
         // Check if there's a field path after the label
-        const dotIndex = rest.indexOf(".");
+        const dotIndex = rest.indexOf('.')
         if (dotIndex === -1) {
           // No field path, just return the variable
-          return varName;
+          return varName
         }
 
         // Extract field path (everything after the first dot, which comes after the label)
-        const fieldPath = rest.substring(dotIndex + 1);
-        return `${varName}.${fieldPath}`;
-      }
-    );
+        const fieldPath = rest.substring(dotIndex + 1)
+        return `${varName}.${fieldPath}`
+      },
+    )
 
     // Then handle node label references (legacy format)
     for (const [label, varName] of labelToVarName.entries()) {
       // Escape special regex characters in the label
-      const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       // Replace the label with the variable name (word boundary to avoid partial matches)
-      const regex = new RegExp(`\\b${escapedLabel}\\b`, "g");
-      transformedCondition = transformedCondition.replace(regex, varName);
+      const regex = new RegExp(`\\b${escapedLabel}\\b`, 'g')
+      transformedCondition = transformedCondition.replace(regex, varName)
     }
 
-    return transformedCondition;
+    return transformedCondition
   }
 
   private executeConditionNode(
-    processedConfig: Record<string, unknown>
+    processedConfig: Record<string, unknown>,
   ): ExecutionResult {
-    const condition = processedConfig?.condition as string;
+    const condition = processedConfig?.condition as string
 
-    if (!condition || condition.trim() === "") {
+    if (!condition || condition.trim() === '') {
       return {
         success: false,
-        error: "Condition expression is required",
-      };
+        error: 'Condition expression is required',
+      }
     }
 
     try {
-      const { idToVarName } = this.buildConditionVariables();
+      const { idToVarName } = this.buildConditionVariables()
       const transformedCondition = this.transformConditionExpression(
         condition,
         new Map(),
-        idToVarName
-      );
+        idToVarName,
+      )
 
       const conditionResult = this.evaluateCondition(
         transformedCondition,
-        idToVarName
-      );
+        idToVarName,
+      )
 
       return {
         success: true,
         data: { condition, result: conditionResult },
-      };
+      }
     } catch (error) {
       return {
         success: false,
-        error: `Failed to evaluate condition: ${error instanceof Error ? error.message : "Unknown error"}`,
-      };
+        error: `Failed to evaluate condition: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      }
     }
   }
 
   private evaluateCondition(
     transformedCondition: string,
-    idToVarName: Map<string, string>
+    idToVarName: Map<string, string>,
   ): boolean {
-    const trimmed = transformedCondition.trim();
+    const trimmed = transformedCondition.trim()
 
-    if (trimmed === "true") {
-      return true;
+    if (trimmed === 'true') {
+      return true
     }
-    if (trimmed === "false") {
-      return false;
+    if (trimmed === 'false') {
+      return false
     }
 
-    const evalContext = this.buildEvalContext(idToVarName);
-    return this.safeEvaluateExpression(transformedCondition, evalContext);
+    const evalContext = this.buildEvalContext(idToVarName)
+    return this.safeEvaluateExpression(transformedCondition, evalContext)
   }
 
   private buildEvalContext(
-    idToVarName: Map<string, string>
+    idToVarName: Map<string, string>,
   ): Record<string, unknown> {
-    const evalContext: Record<string, unknown> = {};
+    const evalContext: Record<string, unknown> = {}
     for (const [nodeId, output] of Object.entries(this.nodeOutputs)) {
-      const varName = idToVarName.get(nodeId);
+      const varName = idToVarName.get(nodeId)
       if (varName) {
-        evalContext[varName] = output.data;
+        evalContext[varName] = output.data
       }
     }
-    return evalContext;
+    return evalContext
   }
 
   private safeEvaluateExpression(
     expression: string,
-    context: Record<string, unknown>
+    context: Record<string, unknown>,
   ): boolean {
     try {
-      const paramNames = Object.keys(context);
-      const paramValues = Object.values(context);
-      const evalFn = new Function(...paramNames, `return (${expression});`);
-      return Boolean(evalFn(...paramValues));
+      const paramNames = Object.keys(context)
+      const paramValues = Object.values(context)
+      const evalFn = new Function(...paramNames, `return (${expression});`)
+      return Boolean(evalFn(...paramValues))
     } catch (evalError) {
       throw new Error(
-        `Invalid condition expression: ${evalError instanceof Error ? evalError.message : "Unknown error"}`
-      );
+        `Invalid condition expression: ${evalError instanceof Error ? evalError.message : 'Unknown error'}`,
+      )
     }
   }
 
   private prepareProcessedConfig(
-    nodeConfig: Record<string, unknown>
+    nodeConfig: Record<string, unknown>,
   ): Record<string, unknown> {
-    const configToProcess = { ...nodeConfig };
-    configToProcess.actionType = undefined;
-    configToProcess.aiModel = undefined;
-    configToProcess.imageModel = undefined;
-    configToProcess.condition = undefined; // Don't process condition - we'll handle it specially
+    const configToProcess = { ...nodeConfig }
+    configToProcess.actionType = undefined
+    configToProcess.aiModel = undefined
+    configToProcess.imageModel = undefined
+    configToProcess.condition = undefined // Don't process condition - we'll handle it specially
 
     const processedConfig = processConfigTemplates(
       configToProcess as Record<string, unknown>,
-      this.nodeOutputs
-    );
+      this.nodeOutputs,
+    )
 
     // Add back the non-processed values
-    processedConfig.actionType = nodeConfig.actionType;
+    processedConfig.actionType = nodeConfig.actionType
     if (nodeConfig.aiModel) {
-      processedConfig.aiModel = nodeConfig.aiModel;
+      processedConfig.aiModel = nodeConfig.aiModel
     }
     if (nodeConfig.imageModel) {
-      processedConfig.imageModel = nodeConfig.imageModel;
+      processedConfig.imageModel = nodeConfig.imageModel
     }
     if (nodeConfig.condition) {
-      processedConfig.condition = nodeConfig.condition; // Keep original condition
+      processedConfig.condition = nodeConfig.condition // Keep original condition
     }
 
-    return processedConfig;
+    return processedConfig
   }
 
   private executeTriggerNode(
-    nodeConfig: Record<string, unknown>
+    nodeConfig: Record<string, unknown>,
   ): ExecutionResult {
-    const triggerType = nodeConfig.triggerType as string;
+    const triggerType = nodeConfig.triggerType as string
     let triggerData: Record<string, unknown> = {
       triggered: true,
       timestamp: Date.now(),
-    };
+    }
 
     if (
-      triggerType === "Webhook" &&
+      triggerType === 'Webhook' &&
       nodeConfig.webhookMockRequest &&
       (!this.context.input || Object.keys(this.context.input).length === 0)
     ) {
       try {
         // Parse the mock request JSON (only used when no real input is provided)
-        const mockData = JSON.parse(nodeConfig.webhookMockRequest as string);
-        triggerData = { ...triggerData, ...mockData };
+        const mockData = JSON.parse(nodeConfig.webhookMockRequest as string)
+        triggerData = { ...triggerData, ...mockData }
       } catch {
         // If parsing fails, use default trigger data
       }
     } else if (this.context.input) {
       // For other trigger types or when real input is provided, use context input
-      triggerData = { ...triggerData, ...this.context.input };
+      triggerData = { ...triggerData, ...this.context.input }
     }
 
     return {
       success: true,
       data: triggerData,
-    };
+    }
   }
 
   private async executeNode(node: WorkflowNode): Promise<ExecutionResult> {
     try {
-      const nodeConfig = node.data.config || {};
+      const nodeConfig = node.data.config || {}
 
-      const actionType = nodeConfig.actionType as string;
-      const processedConfig = this.prepareProcessedConfig(nodeConfig);
+      const actionType = nodeConfig.actionType as string
+      const processedConfig = this.prepareProcessedConfig(nodeConfig)
 
       // Log the input BEFORE enriching with credentials
       // This ensures API keys are never stored in logs
-      await this.startNodeExecution(node, processedConfig);
+      await this.startNodeExecution(node, processedConfig)
 
-      let result: ExecutionResult;
+      let result: ExecutionResult
 
       switch (node.data.type) {
-        case "trigger":
-          result = this.executeTriggerNode(nodeConfig);
-          break;
+        case 'trigger':
+          result = this.executeTriggerNode(nodeConfig)
+          break
 
-        case "action":
+        case 'action':
           // Handle condition as an action type
-          if (actionType === "Condition") {
-            result = this.executeConditionNode(processedConfig);
+          if (actionType === 'Condition') {
+            result = this.executeConditionNode(processedConfig)
           } else {
             result = await this.executeActionNode(
               node,
               actionType,
               nodeConfig,
-              processedConfig
-            );
+              processedConfig,
+            )
           }
-          break;
+          break
 
         default:
-          result = { success: false, error: "Unknown node type" };
+          result = { success: false, error: 'Unknown node type' }
       }
 
-      this.results.set(node.id, result);
+      this.results.set(node.id, result)
       this.nodeOutputs[node.id] = {
         label: node.data.label,
         data: result.data,
-      };
+      }
 
       await this.completeNodeExecution(
         node,
-        result.success ? "success" : "error",
+        result.success ? 'success' : 'error',
         result.data,
-        result.error
-      );
+        result.error,
+      )
 
-      return result;
+      return result
     } catch (error) {
       const errorResult = {
         success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
-      };
-      this.results.set(node.id, errorResult);
+        error: error instanceof Error ? error.message : 'Unknown error',
+      }
+      this.results.set(node.id, errorResult)
       await this.completeNodeExecution(
         node,
-        "error",
+        'error',
         undefined,
-        errorResult.error
-      );
+        errorResult.error,
+      )
 
-      return errorResult;
+      return errorResult
     }
   }
 
   private async executeSequentially(
     nodeId: string,
-    visited: Set<string> = new Set()
+    visited: Set<string> = new Set(),
   ): Promise<void> {
     if (visited.has(nodeId)) {
-      return; // Prevent cycles
+      return // Prevent cycles
     }
 
-    visited.add(nodeId);
-    const node = this.nodes.get(nodeId);
+    visited.add(nodeId)
+    const node = this.nodes.get(nodeId)
     if (!node) {
-      return;
+      return
     }
 
-    const result = await this.executeNode(node);
+    const result = await this.executeNode(node)
 
     if (!result.success) {
-      return;
+      return
     }
 
-    const nextNodes = this.getNextNodes(nodeId);
+    const nextNodes = this.getNextNodes(nodeId)
 
-    const actionType = node.data.config?.actionType as string;
-    if (node.data.type === "action" && actionType === "Condition") {
-      const conditionResult = (result.data as { result?: boolean })?.result;
+    const actionType = node.data.config?.actionType as string
+    if (node.data.type === 'action' && actionType === 'Condition') {
+      const conditionResult = (result.data as { result?: boolean })?.result
       if (conditionResult === true) {
         for (const nextNodeId of nextNodes) {
-          await this.executeSequentially(nextNodeId, visited);
+          await this.executeSequentially(nextNodeId, visited)
         }
       }
     } else {
       for (const nextNodeId of nextNodes) {
-        await this.executeSequentially(nextNodeId, visited);
+        await this.executeSequentially(nextNodeId, visited)
       }
     }
   }
 
   async execute(): Promise<Map<string, ExecutionResult>> {
-    const triggerNodes = this.getTriggerNodes();
+    const triggerNodes = this.getTriggerNodes()
 
     if (triggerNodes.length === 0) {
-      throw new Error("No trigger nodes found");
+      throw new Error('No trigger nodes found')
     }
 
     // Execute from each trigger node
     for (const trigger of triggerNodes) {
-      await this.executeSequentially(trigger.id);
+      await this.executeSequentially(trigger.id)
     }
 
-    return this.results;
+    return this.results
   }
 }
 
 export async function executeWorkflowServer(
   nodes: WorkflowNode[],
   edges: WorkflowEdge[],
-  context: WorkflowExecutionContext = {}
+  context: WorkflowExecutionContext = {},
 ): Promise<Map<string, ExecutionResult>> {
-  const executor = new ServerWorkflowExecutor(nodes, edges, context);
-  return await executor.execute();
+  const executor = new ServerWorkflowExecutor(nodes, edges, context)
+  return await executor.execute()
 }

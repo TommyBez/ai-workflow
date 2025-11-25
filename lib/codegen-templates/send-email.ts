@@ -22,4 +22,4 @@ export async function sendEmailStep(input: {
   });
   
   return result;
-}`;
+}`

@@ -1,7 +1,7 @@
-"use client";
+'use client'
 
-import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -9,61 +9,61 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { api } from "@/lib/api-client";
-import { Spinner } from "../ui/spinner";
-import { AccountSettings } from "./account-settings";
+} from '@/components/ui/dialog'
+import { api } from '@/lib/api-client'
+import { Spinner } from '../ui/spinner'
+import { AccountSettings } from './account-settings'
 
 type SettingsDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-};
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
 
 export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
 
   // Account state
-  const [accountName, setAccountName] = useState("");
-  const [accountEmail, setAccountEmail] = useState("");
+  const [accountName, setAccountName] = useState('')
+  const [accountEmail, setAccountEmail] = useState('')
 
   const loadAccount = useCallback(async () => {
     try {
-      const data = await api.user.get();
-      setAccountName(data.name || "");
-      setAccountEmail(data.email || "");
+      const data = await api.user.get()
+      setAccountName(data.name || '')
+      setAccountEmail(data.email || '')
     } catch (error) {
-      console.error("Failed to load account:", error);
+      console.error('Failed to load account:', error)
     }
-  }, []);
+  }, [])
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
+    setLoading(true)
     try {
-      await loadAccount();
+      await loadAccount()
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, [loadAccount]);
+  }, [loadAccount])
 
   useEffect(() => {
     if (open) {
-      loadAll();
+      loadAll()
     }
-  }, [open, loadAll]);
+  }, [open, loadAll])
 
   const saveAccount = async () => {
     try {
-      setSaving(true);
-      await api.user.update({ name: accountName, email: accountEmail });
-      await loadAccount();
-      onOpenChange(false);
+      setSaving(true)
+      await api.user.update({ name: accountName, email: accountEmail })
+      await loadAccount()
+      onOpenChange(false)
     } catch (error) {
-      console.error("Failed to save account:", error);
+      console.error('Failed to save account:', error)
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
-  };
+  }
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -104,5 +104,5 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

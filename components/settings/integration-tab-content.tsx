@@ -1,15 +1,15 @@
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button'
 
 type IntegrationTabContentProps = {
-  children: React.ReactNode;
-  hasKey?: boolean;
-  saving: boolean;
-  onSave: () => void;
-  onRemove: () => void;
-  onTestConnection?: () => void;
-  onImport?: () => void;
-  testing?: boolean;
-};
+  children: React.ReactNode
+  hasKey?: boolean
+  saving: boolean
+  onSave: () => void
+  onRemove: () => void
+  onTestConnection?: () => void
+  onImport?: () => void
+  testing?: boolean
+}
 
 export function IntegrationTabContent({
   children,
@@ -37,7 +37,7 @@ export function IntegrationTabContent({
               onClick={onTestConnection}
               variant="outline"
             >
-              {testing ? "Testing..." : "Test Connection"}
+              {testing ? 'Testing...' : 'Test Connection'}
             </Button>
           )}
         </div>
@@ -48,10 +48,10 @@ export function IntegrationTabContent({
             </Button>
           )}
           <Button disabled={saving} onClick={onSave}>
-            {saving ? "Saving..." : "Save"}
+            {saving ? 'Saving...' : 'Save'}
           </Button>
         </div>
       </div>
     </>
-  );
+  )
 }

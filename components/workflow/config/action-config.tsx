@@ -1,31 +1,31 @@
-"use client";
+'use client'
 
-import { useAtom } from "jotai";
-import { Settings } from "lucide-react";
-import { useEffect, useState } from "react";
-import { CodeEditor } from "@/components/ui/code-editor";
-import { IntegrationIcon } from "@/components/ui/integration-icon";
-import { Label } from "@/components/ui/label";
+import { useAtom } from 'jotai'
+import { Settings } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CodeEditor } from '@/components/ui/code-editor'
+import { IntegrationIcon } from '@/components/ui/integration-icon'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { TemplateBadgeInput } from "@/components/ui/template-badge-input";
-import { TemplateBadgeTextarea } from "@/components/ui/template-badge-textarea";
+} from '@/components/ui/select'
+import { TemplateBadgeInput } from '@/components/ui/template-badge-input'
+import { TemplateBadgeTextarea } from '@/components/ui/template-badge-textarea'
 import {
   currentWorkflowIdAtom,
   currentWorkflowNameAtom,
-} from "@/lib/workflow-store";
-import { SchemaBuilder, type SchemaField } from "./schema-builder";
+} from '@/lib/workflow-store'
+import { SchemaBuilder, type SchemaField } from './schema-builder'
 
 type ActionConfigProps = {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
-};
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
+}
 
 // Send Email fields component
 function SendEmailFields({
@@ -33,9 +33,9 @@ function SendEmailFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -46,9 +46,9 @@ function SendEmailFields({
         <TemplateBadgeInput
           disabled={disabled}
           id="emailTo"
-          onChange={(value) => onUpdateConfig("emailTo", value)}
+          onChange={(value) => onUpdateConfig('emailTo', value)}
           placeholder="user@example.com or {{NodeName.email}}"
-          value={(config?.emailTo as string) || ""}
+          value={(config?.emailTo as string) || ''}
         />
       </div>
       <div className="space-y-2">
@@ -58,9 +58,9 @@ function SendEmailFields({
         <TemplateBadgeInput
           disabled={disabled}
           id="emailSubject"
-          onChange={(value) => onUpdateConfig("emailSubject", value)}
+          onChange={(value) => onUpdateConfig('emailSubject', value)}
           placeholder="Subject or {{NodeName.title}}"
-          value={(config?.emailSubject as string) || ""}
+          value={(config?.emailSubject as string) || ''}
         />
       </div>
       <div className="space-y-2">
@@ -70,14 +70,14 @@ function SendEmailFields({
         <TemplateBadgeTextarea
           disabled={disabled}
           id="emailBody"
-          onChange={(value) => onUpdateConfig("emailBody", value)}
+          onChange={(value) => onUpdateConfig('emailBody', value)}
           placeholder="Email body. Use {{NodeName.field}} to insert data from previous nodes."
           rows={4}
-          value={(config?.emailBody as string) || ""}
+          value={(config?.emailBody as string) || ''}
         />
       </div>
     </>
-  );
+  )
 }
 
 // Send Slack Message fields component
@@ -86,9 +86,9 @@ function SendSlackMessageFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -99,9 +99,9 @@ function SendSlackMessageFields({
         <TemplateBadgeInput
           disabled={disabled}
           id="slackChannel"
-          onChange={(value) => onUpdateConfig("slackChannel", value)}
+          onChange={(value) => onUpdateConfig('slackChannel', value)}
           placeholder="#general or @username or {{NodeName.channel}}"
-          value={(config?.slackChannel as string) || ""}
+          value={(config?.slackChannel as string) || ''}
         />
       </div>
       <div className="space-y-2">
@@ -111,14 +111,14 @@ function SendSlackMessageFields({
         <TemplateBadgeTextarea
           disabled={disabled}
           id="slackMessage"
-          onChange={(value) => onUpdateConfig("slackMessage", value)}
+          onChange={(value) => onUpdateConfig('slackMessage', value)}
           placeholder="Your message. Use {{NodeName.field}} to insert data from previous nodes."
           rows={4}
-          value={(config?.slackMessage as string) || ""}
+          value={(config?.slackMessage as string) || ''}
         />
       </div>
     </>
-  );
+  )
 }
 
 // Create Ticket fields component
@@ -127,9 +127,9 @@ function CreateTicketFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -140,9 +140,9 @@ function CreateTicketFields({
         <TemplateBadgeInput
           disabled={disabled}
           id="ticketTitle"
-          onChange={(value) => onUpdateConfig("ticketTitle", value)}
+          onChange={(value) => onUpdateConfig('ticketTitle', value)}
           placeholder="Bug report or {{NodeName.title}}"
-          value={(config?.ticketTitle as string) || ""}
+          value={(config?.ticketTitle as string) || ''}
         />
       </div>
       <div className="space-y-2">
@@ -152,10 +152,10 @@ function CreateTicketFields({
         <TemplateBadgeTextarea
           disabled={disabled}
           id="ticketDescription"
-          onChange={(value) => onUpdateConfig("ticketDescription", value)}
+          onChange={(value) => onUpdateConfig('ticketDescription', value)}
           placeholder="Description. Use {{NodeName.field}} to insert data from previous nodes."
           rows={4}
-          value={(config?.ticketDescription as string) || ""}
+          value={(config?.ticketDescription as string) || ''}
         />
       </div>
       <div className="space-y-2">
@@ -164,8 +164,8 @@ function CreateTicketFields({
         </Label>
         <Select
           disabled={disabled}
-          onValueChange={(value) => onUpdateConfig("ticketPriority", value)}
-          value={(config?.ticketPriority as string) || "2"}
+          onValueChange={(value) => onUpdateConfig('ticketPriority', value)}
+          value={(config?.ticketPriority as string) || '2'}
         >
           <SelectTrigger className="w-full" id="ticketPriority">
             <SelectValue placeholder="Select priority" />
@@ -180,7 +180,7 @@ function CreateTicketFields({
         </Select>
       </div>
     </>
-  );
+  )
 }
 
 // Find Issues fields component
@@ -189,9 +189,9 @@ function FindIssuesFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -202,9 +202,9 @@ function FindIssuesFields({
         <TemplateBadgeInput
           disabled={disabled}
           id="linearAssigneeId"
-          onChange={(value) => onUpdateConfig("linearAssigneeId", value)}
+          onChange={(value) => onUpdateConfig('linearAssigneeId', value)}
           placeholder="user-id-123 or {{NodeName.userId}}"
-          value={(config?.linearAssigneeId as string) || ""}
+          value={(config?.linearAssigneeId as string) || ''}
         />
       </div>
       <div className="space-y-2">
@@ -214,9 +214,9 @@ function FindIssuesFields({
         <TemplateBadgeInput
           disabled={disabled}
           id="linearTeamId"
-          onChange={(value) => onUpdateConfig("linearTeamId", value)}
+          onChange={(value) => onUpdateConfig('linearTeamId', value)}
           placeholder="team-id-456 or {{NodeName.teamId}}"
-          value={(config?.linearTeamId as string) || ""}
+          value={(config?.linearTeamId as string) || ''}
         />
       </div>
       <div className="space-y-2">
@@ -225,8 +225,8 @@ function FindIssuesFields({
         </Label>
         <Select
           disabled={disabled}
-          onValueChange={(value) => onUpdateConfig("linearStatus", value)}
-          value={(config?.linearStatus as string) || "any"}
+          onValueChange={(value) => onUpdateConfig('linearStatus', value)}
+          value={(config?.linearStatus as string) || 'any'}
         >
           <SelectTrigger className="w-full" id="linearStatus">
             <SelectValue placeholder="Any status" />
@@ -248,13 +248,13 @@ function FindIssuesFields({
         <TemplateBadgeInput
           disabled={disabled}
           id="linearLabel"
-          onChange={(value) => onUpdateConfig("linearLabel", value)}
+          onChange={(value) => onUpdateConfig('linearLabel', value)}
           placeholder="bug, feature, etc. or {{NodeName.label}}"
-          value={(config?.linearLabel as string) || ""}
+          value={(config?.linearLabel as string) || ''}
         />
       </div>
     </>
-  );
+  )
 }
 
 // Database Query fields component
@@ -263,9 +263,9 @@ function DatabaseQueryFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -275,16 +275,16 @@ function DatabaseQueryFields({
           <CodeEditor
             defaultLanguage="sql"
             height="150px"
-            onChange={(value) => onUpdateConfig("dbQuery", value || "")}
+            onChange={(value) => onUpdateConfig('dbQuery', value || '')}
             options={{
               minimap: { enabled: false },
-              lineNumbers: "on",
+              lineNumbers: 'on',
               scrollBeyondLastLine: false,
               fontSize: 12,
               readOnly: disabled,
-              wordWrap: "off",
+              wordWrap: 'off',
             }}
-            value={(config?.dbQuery as string) || ""}
+            value={(config?.dbQuery as string) || ''}
           />
         </div>
         <p className="text-muted-foreground text-xs">
@@ -297,7 +297,7 @@ function DatabaseQueryFields({
         <SchemaBuilder
           disabled={disabled}
           onChange={(schema) =>
-            onUpdateConfig("dbSchema", JSON.stringify(schema))
+            onUpdateConfig('dbSchema', JSON.stringify(schema))
           }
           schema={
             config?.dbSchema
@@ -307,7 +307,7 @@ function DatabaseQueryFields({
         />
       </div>
     </>
-  );
+  )
 }
 
 // HTTP Request fields component
@@ -316,9 +316,9 @@ function HttpRequestFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -326,8 +326,8 @@ function HttpRequestFields({
         <Label htmlFor="httpMethod">HTTP Method</Label>
         <Select
           disabled={disabled}
-          onValueChange={(value) => onUpdateConfig("httpMethod", value)}
-          value={(config?.httpMethod as string) || "POST"}
+          onValueChange={(value) => onUpdateConfig('httpMethod', value)}
+          value={(config?.httpMethod as string) || 'POST'}
         >
           <SelectTrigger className="w-full" id="httpMethod">
             <SelectValue placeholder="Select method" />
@@ -346,9 +346,9 @@ function HttpRequestFields({
         <TemplateBadgeInput
           disabled={disabled}
           id="endpoint"
-          onChange={(value) => onUpdateConfig("endpoint", value)}
+          onChange={(value) => onUpdateConfig('endpoint', value)}
           placeholder="https://api.example.com/endpoint or {{NodeName.url}}"
-          value={(config?.endpoint as string) || ""}
+          value={(config?.endpoint as string) || ''}
         />
       </div>
       <div className="space-y-2">
@@ -357,48 +357,48 @@ function HttpRequestFields({
           <CodeEditor
             defaultLanguage="json"
             height="100px"
-            onChange={(value) => onUpdateConfig("httpHeaders", value || "{}")}
+            onChange={(value) => onUpdateConfig('httpHeaders', value || '{}')}
             options={{
               minimap: { enabled: false },
-              lineNumbers: "off",
+              lineNumbers: 'off',
               scrollBeyondLastLine: false,
               fontSize: 12,
               readOnly: disabled,
-              wordWrap: "off",
+              wordWrap: 'off',
             }}
-            value={(config?.httpHeaders as string) || "{}"}
+            value={(config?.httpHeaders as string) || '{}'}
           />
         </div>
       </div>
       <div className="space-y-2">
         <Label htmlFor="httpBody">Body (JSON)</Label>
         <div
-          className={`overflow-hidden rounded-md border ${config?.httpMethod === "GET" ? "opacity-50" : ""}`}
+          className={`overflow-hidden rounded-md border ${config?.httpMethod === 'GET' ? 'opacity-50' : ''}`}
         >
           <CodeEditor
             defaultLanguage="json"
             height="120px"
-            onChange={(value) => onUpdateConfig("httpBody", value || "{}")}
+            onChange={(value) => onUpdateConfig('httpBody', value || '{}')}
             options={{
               minimap: { enabled: false },
-              lineNumbers: "off",
+              lineNumbers: 'off',
               scrollBeyondLastLine: false,
               fontSize: 12,
-              readOnly: config?.httpMethod === "GET" || disabled,
-              domReadOnly: config?.httpMethod === "GET" || disabled,
-              wordWrap: "off",
+              readOnly: config?.httpMethod === 'GET' || disabled,
+              domReadOnly: config?.httpMethod === 'GET' || disabled,
+              wordWrap: 'off',
             }}
-            value={(config?.httpBody as string) || "{}"}
+            value={(config?.httpBody as string) || '{}'}
           />
         </div>
-        {config?.httpMethod === "GET" && (
+        {config?.httpMethod === 'GET' && (
           <p className="text-muted-foreground text-xs">
             Body is disabled for GET requests
           </p>
         )}
       </div>
     </>
-  );
+  )
 }
 
 // Generate Text fields component
@@ -407,9 +407,9 @@ function GenerateTextFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -417,8 +417,8 @@ function GenerateTextFields({
         <Label htmlFor="aiFormat">Format</Label>
         <Select
           disabled={disabled}
-          onValueChange={(value) => onUpdateConfig("aiFormat", value)}
-          value={(config?.aiFormat as string) || "text"}
+          onValueChange={(value) => onUpdateConfig('aiFormat', value)}
+          value={(config?.aiFormat as string) || 'text'}
         >
           <SelectTrigger className="w-full" id="aiFormat">
             <SelectValue placeholder="Select format" />
@@ -433,8 +433,8 @@ function GenerateTextFields({
         <Label htmlFor="aiModel">Model</Label>
         <Select
           disabled={disabled}
-          onValueChange={(value) => onUpdateConfig("aiModel", value)}
-          value={(config?.aiModel as string) || "gpt-5"}
+          onValueChange={(value) => onUpdateConfig('aiModel', value)}
+          value={(config?.aiModel as string) || 'gpt-5'}
         >
           <SelectTrigger className="w-full" id="aiModel">
             <SelectValue placeholder="Select model" />
@@ -458,19 +458,19 @@ function GenerateTextFields({
         <TemplateBadgeTextarea
           disabled={disabled}
           id="aiPrompt"
-          onChange={(value) => onUpdateConfig("aiPrompt", value)}
+          onChange={(value) => onUpdateConfig('aiPrompt', value)}
           placeholder="Enter your prompt here. Use {{NodeName.field}} to reference previous outputs."
           rows={4}
-          value={(config?.aiPrompt as string) || ""}
+          value={(config?.aiPrompt as string) || ''}
         />
       </div>
-      {config?.aiFormat === "object" && (
+      {config?.aiFormat === 'object' && (
         <div className="space-y-2">
           <Label>Schema</Label>
           <SchemaBuilder
             disabled={disabled}
             onChange={(schema) =>
-              onUpdateConfig("aiSchema", JSON.stringify(schema))
+              onUpdateConfig('aiSchema', JSON.stringify(schema))
             }
             schema={
               config?.aiSchema
@@ -481,7 +481,7 @@ function GenerateTextFields({
         </div>
       )}
     </>
-  );
+  )
 }
 
 // Generate Image fields component
@@ -490,9 +490,9 @@ function GenerateImageFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <>
@@ -500,8 +500,8 @@ function GenerateImageFields({
         <Label htmlFor="imageModel">Model</Label>
         <Select
           disabled={disabled}
-          onValueChange={(value) => onUpdateConfig("imageModel", value)}
-          value={(config?.imageModel as string) || "openai/dall-e-3"}
+          onValueChange={(value) => onUpdateConfig('imageModel', value)}
+          value={(config?.imageModel as string) || 'openai/dall-e-3'}
         >
           <SelectTrigger className="w-full" id="imageModel">
             <SelectValue placeholder="Select model" />
@@ -523,14 +523,14 @@ function GenerateImageFields({
         <TemplateBadgeTextarea
           disabled={disabled}
           id="imagePrompt"
-          onChange={(value) => onUpdateConfig("imagePrompt", value)}
+          onChange={(value) => onUpdateConfig('imagePrompt', value)}
           placeholder="Describe the image you want to generate. Use {{NodeName.field}} to reference previous outputs."
           rows={4}
-          value={(config?.imagePrompt as string) || ""}
+          value={(config?.imagePrompt as string) || ''}
         />
       </div>
     </>
-  );
+  )
 }
 
 // Condition fields component
@@ -539,9 +539,9 @@ function ConditionFields({
   onUpdateConfig,
   disabled,
 }: {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
 }) {
   return (
     <div className="space-y-2">
@@ -549,38 +549,38 @@ function ConditionFields({
       <TemplateBadgeInput
         disabled={disabled}
         id="condition"
-        onChange={(value) => onUpdateConfig("condition", value)}
+        onChange={(value) => onUpdateConfig('condition', value)}
         placeholder="e.g., 5 > 3, status === 200, {{PreviousNode.value}} > 100"
-        value={(config?.condition as string) || ""}
+        value={(config?.condition as string) || ''}
       />
       <p className="text-muted-foreground text-xs">
         Enter a JavaScript expression that evaluates to true or false. You can
         use @ to reference previous node outputs.
       </p>
     </div>
-  );
+  )
 }
 
 // Action categories and their actions
 const ACTION_CATEGORIES = {
-  System: ["HTTP Request", "Database Query", "Condition"],
-  "AI Gateway": ["Generate Text", "Generate Image"],
-  Linear: ["Create Ticket", "Find Issues"],
-  Resend: ["Send Email"],
-  Slack: ["Send Slack Message"],
-} as const;
+  System: ['HTTP Request', 'Database Query', 'Condition'],
+  'AI Gateway': ['Generate Text', 'Generate Image'],
+  Linear: ['Create Ticket', 'Find Issues'],
+  Resend: ['Send Email'],
+  Slack: ['Send Slack Message'],
+} as const
 
-type ActionCategory = keyof typeof ACTION_CATEGORIES;
+type ActionCategory = keyof typeof ACTION_CATEGORIES
 
 // Get category for an action type
 const getCategoryForAction = (actionType: string): ActionCategory | null => {
   for (const [category, actions] of Object.entries(ACTION_CATEGORIES)) {
     if (actions.includes(actionType as never)) {
-      return category as ActionCategory;
+      return category as ActionCategory
     }
   }
-  return null;
-};
+  return null
+}
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Component inherently complex due to multiple action types
 export function ActionConfig({
@@ -588,31 +588,31 @@ export function ActionConfig({
   onUpdateConfig,
   disabled,
 }: ActionConfigProps) {
-  const [_workflowId] = useAtom(currentWorkflowIdAtom);
-  const [_workflowName] = useAtom(currentWorkflowNameAtom);
+  const [_workflowId] = useAtom(currentWorkflowIdAtom)
+  const [_workflowName] = useAtom(currentWorkflowNameAtom)
 
-  const actionType = (config?.actionType as string) || "";
-  const selectedCategory = actionType ? getCategoryForAction(actionType) : null;
-  const [category, setCategory] = useState<ActionCategory | "">(
-    selectedCategory || ""
-  );
+  const actionType = (config?.actionType as string) || ''
+  const selectedCategory = actionType ? getCategoryForAction(actionType) : null
+  const [category, setCategory] = useState<ActionCategory | ''>(
+    selectedCategory || '',
+  )
 
   // Sync category state when actionType changes (e.g., when switching nodes)
   useEffect(() => {
-    const newCategory = actionType ? getCategoryForAction(actionType) : null;
-    setCategory(newCategory || "");
-  }, [actionType]);
+    const newCategory = actionType ? getCategoryForAction(actionType) : null
+    setCategory(newCategory || '')
+  }, [actionType])
 
   const handleCategoryChange = (newCategory: ActionCategory) => {
-    setCategory(newCategory);
+    setCategory(newCategory)
     // Auto-select the first action in the new category
-    const firstAction = ACTION_CATEGORIES[newCategory][0];
-    onUpdateConfig("actionType", firstAction);
-  };
+    const firstAction = ACTION_CATEGORIES[newCategory][0]
+    onUpdateConfig('actionType', firstAction)
+  }
 
   const handleActionTypeChange = (value: string) => {
-    onUpdateConfig("actionType", value);
-  };
+    onUpdateConfig('actionType', value)
+  }
 
   return (
     <>
@@ -691,7 +691,7 @@ export function ActionConfig({
       </div>
 
       {/* Send Email fields */}
-      {config?.actionType === "Send Email" && (
+      {config?.actionType === 'Send Email' && (
         <SendEmailFields
           config={config}
           disabled={disabled}
@@ -700,7 +700,7 @@ export function ActionConfig({
       )}
 
       {/* Send Slack Message fields */}
-      {config?.actionType === "Send Slack Message" && (
+      {config?.actionType === 'Send Slack Message' && (
         <SendSlackMessageFields
           config={config}
           disabled={disabled}
@@ -709,7 +709,7 @@ export function ActionConfig({
       )}
 
       {/* Create Ticket fields */}
-      {config?.actionType === "Create Ticket" && (
+      {config?.actionType === 'Create Ticket' && (
         <CreateTicketFields
           config={config}
           disabled={disabled}
@@ -718,7 +718,7 @@ export function ActionConfig({
       )}
 
       {/* Find Issues fields */}
-      {config?.actionType === "Find Issues" && (
+      {config?.actionType === 'Find Issues' && (
         <FindIssuesFields
           config={config}
           disabled={disabled}
@@ -727,7 +727,7 @@ export function ActionConfig({
       )}
 
       {/* Database Query fields */}
-      {config?.actionType === "Database Query" && (
+      {config?.actionType === 'Database Query' && (
         <DatabaseQueryFields
           config={config}
           disabled={disabled}
@@ -736,7 +736,7 @@ export function ActionConfig({
       )}
 
       {/* HTTP Request fields */}
-      {config?.actionType === "HTTP Request" && (
+      {config?.actionType === 'HTTP Request' && (
         <HttpRequestFields
           config={config}
           disabled={disabled}
@@ -745,7 +745,7 @@ export function ActionConfig({
       )}
 
       {/* Generate Text fields */}
-      {config?.actionType === "Generate Text" && (
+      {config?.actionType === 'Generate Text' && (
         <GenerateTextFields
           config={config}
           disabled={disabled}
@@ -754,7 +754,7 @@ export function ActionConfig({
       )}
 
       {/* Generate Image fields */}
-      {config?.actionType === "Generate Image" && (
+      {config?.actionType === 'Generate Image' && (
         <GenerateImageFields
           config={config}
           disabled={disabled}
@@ -763,7 +763,7 @@ export function ActionConfig({
       )}
 
       {/* Condition fields */}
-      {config?.actionType === "Condition" && (
+      {config?.actionType === 'Condition' && (
         <ConditionFields
           config={config}
           disabled={disabled}
@@ -771,5 +771,5 @@ export function ActionConfig({
         />
       )}
     </>
-  );
+  )
 }

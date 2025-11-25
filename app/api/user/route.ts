@@ -1,17 +1,17 @@
-import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
+import { eq } from 'drizzle-orm'
+import { NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { users } from '@/lib/db/schema'
 
 export async function GET(request: Request) {
   try {
     const session = await auth.api.getSession({
       headers: request.headers,
-    });
+    })
 
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const userData = await db.query.users.findFirst({
@@ -23,21 +23,21 @@ export async function GET(request: Request) {
         image: true,
         isAnonymous: true,
       },
-    });
+    })
 
     if (!userData) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    return NextResponse.json(userData);
+    return NextResponse.json(userData)
   } catch (error) {
-    console.error("Failed to get user:", error);
+    console.error('Failed to get user:', error)
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to get user",
+        error: error instanceof Error ? error.message : 'Failed to get user',
       },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }
 
@@ -45,32 +45,32 @@ export async function PATCH(request: Request) {
   try {
     const session = await auth.api.getSession({
       headers: request.headers,
-    });
+    })
 
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await request.json();
-    const updates: { name?: string; email?: string } = {};
+    const body = await request.json()
+    const updates: { name?: string; email?: string } = {}
 
     if (body.name !== undefined) {
-      updates.name = body.name;
+      updates.name = body.name
     }
     if (body.email !== undefined) {
-      updates.email = body.email;
+      updates.email = body.email
     }
 
-    await db.update(users).set(updates).where(eq(users.id, session.user.id));
+    await db.update(users).set(updates).where(eq(users.id, session.user.id))
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Failed to update user:", error);
+    console.error('Failed to update user:', error)
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Failed to update user",
+        error: error instanceof Error ? error.message : 'Failed to update user',
       },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }

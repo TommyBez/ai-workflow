@@ -1,31 +1,31 @@
-"use client";
+'use client'
 
-import { useReactFlow } from "@xyflow/react";
-import { ZoomIn, ZoomOut, Maximize2, MapPin, MapPinXInside } from "lucide-react";
-import { useAtom } from "jotai";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
-import { showMinimapAtom } from "@/lib/workflow-store";
+import { useReactFlow } from '@xyflow/react'
+import { useAtom } from 'jotai'
+import { MapPin, MapPinXInside, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
+import { showMinimapAtom } from '@/lib/workflow-store'
 
 export const Controls = () => {
-  const { zoomIn, zoomOut, fitView } = useReactFlow();
-  const [showMinimap, setShowMinimap] = useAtom(showMinimapAtom);
+  const { zoomIn, zoomOut, fitView } = useReactFlow()
+  const [showMinimap, setShowMinimap] = useAtom(showMinimapAtom)
 
   const handleZoomIn = () => {
-    zoomIn();
-  };
+    zoomIn()
+  }
 
   const handleZoomOut = () => {
-    zoomOut();
-  };
+    zoomOut()
+  }
 
   const handleFitView = () => {
-    fitView({ padding: 0.2, duration: 300 });
-  };
+    fitView({ padding: 0.2, duration: 300 })
+  }
 
   const handleToggleMinimap = () => {
-    setShowMinimap(!showMinimap);
-  };
+    setShowMinimap(!showMinimap)
+  }
 
   return (
     <ButtonGroup orientation="vertical">
@@ -60,7 +60,7 @@ export const Controls = () => {
         className="border hover:bg-black/5 disabled:opacity-100 dark:hover:bg-white/5 disabled:[&>svg]:text-muted-foreground"
         onClick={handleToggleMinimap}
         size="icon"
-        title={showMinimap ? "Hide minimap" : "Show minimap"}
+        title={showMinimap ? 'Hide minimap' : 'Show minimap'}
         variant="secondary"
       >
         {showMinimap ? (
@@ -70,5 +70,5 @@ export const Controls = () => {
         )}
       </Button>
     </ButtonGroup>
-  );
-};
+  )
+}

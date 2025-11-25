@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
-import { start } from "workflow/api";
-import { auth } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { workflowExecutions, workflows } from "@/lib/db/schema";
-import { executeWorkflow } from "@/lib/workflow-executor.workflow";
-import type { WorkflowEdge, WorkflowNode } from "@/lib/workflow-store";
+import { eq } from 'drizzle-orm'
+import { NextResponse } from 'next/server'
+import { start } from 'workflow/api'
+import { auth } from '@/lib/auth'
+import { db } from '@/lib/db'
+import { workflowExecutions, workflows } from '@/lib/db/schema'
+import { executeWorkflow } from '@/lib/workflow-executor.workflow'
+import type { WorkflowEdge, WorkflowNode } from '@/lib/workflow-store'
 
 // biome-ignore lint/nursery/useMaxParams: Background execution requires all workflow context
 async function executeWorkflowBackground(
@@ -13,20 +13,20 @@ async function executeWorkflowBackground(
   workflowId: string,
   nodes: WorkflowNode[],
   edges: WorkflowEdge[],
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
 ) {
   try {
-    console.log("[Workflow Execute] Starting execution:", executionId);
+    console.log('[Workflow Execute] Starting execution:', executionId)
 
     // SECURITY: We pass only the workflowId as a reference
     // Steps will fetch credentials internally using fetchWorkflowCredentials(workflowId)
     // This prevents credentials from being logged in Vercel's observability
-    console.log("[Workflow Execute] Calling executeWorkflow with:", {
+    console.log('[Workflow Execute] Calling executeWorkflow with:', {
       nodeCount: nodes.length,
       edgeCount: edges.length,
       hasExecutionId: !!executionId,
       workflowId,
-    });
+    })
 
     // Use start() from workflow/api to properly execute the workflow
     start(executeWorkflow, [
@@ -37,63 +37,60 @@ async function executeWorkflowBackground(
         executionId,
         workflowId, // Pass workflow ID so steps can fetch credentials
       },
-    ]);
+    ])
 
-    console.log("[Workflow Execute] Workflow started successfully");
+    console.log('[Workflow Execute] Workflow started successfully')
   } catch (error) {
-    console.error("[Workflow Execute] Error during execution:", error);
+    console.error('[Workflow Execute] Error during execution:', error)
     console.error(
-      "[Workflow Execute] Error stack:",
-      error instanceof Error ? error.stack : "N/A"
-    );
+      '[Workflow Execute] Error stack:',
+      error instanceof Error ? error.stack : 'N/A',
+    )
 
     // Update execution record with error
     await db
       .update(workflowExecutions)
       .set({
-        status: "error",
-        error: error instanceof Error ? error.message : "Unknown error",
+        status: 'error',
+        error: error instanceof Error ? error.message : 'Unknown error',
         completedAt: new Date(),
       })
-      .where(eq(workflowExecutions.id, executionId));
+      .where(eq(workflowExecutions.id, executionId))
   }
 }
 
 export async function POST(
   request: Request,
-  context: { params: Promise<{ workflowId: string }> }
+  context: { params: Promise<{ workflowId: string }> },
 ) {
   try {
-    const { workflowId } = await context.params;
+    const { workflowId } = await context.params
 
     // Get session
     const session = await auth.api.getSession({
       headers: request.headers,
-    });
+    })
 
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     // Get workflow and verify ownership
     const workflow = await db.query.workflows.findFirst({
       where: eq(workflows.id, workflowId),
-    });
+    })
 
     if (!workflow) {
-      return NextResponse.json(
-        { error: "Workflow not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: 'Workflow not found' }, { status: 404 })
     }
 
     if (workflow.userId !== session.user.id) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     // Parse request body
-    const body = await request.json().catch(() => ({}));
-    const input = body.input || {};
+    const body = await request.json().catch(() => ({}))
+    const input = body.input || {}
 
     // Create execution record
     const [execution] = await db
@@ -101,12 +98,12 @@ export async function POST(
       .values({
         workflowId,
         userId: session.user.id,
-        status: "running",
+        status: 'running',
         input,
       })
-      .returning();
+      .returning()
 
-    console.log("[API] Created execution:", execution.id);
+    console.log('[API] Created execution:', execution.id)
 
     // Execute the workflow in the background (don't await)
     executeWorkflowBackground(
@@ -114,22 +111,22 @@ export async function POST(
       workflowId,
       workflow.nodes as WorkflowNode[],
       workflow.edges as WorkflowEdge[],
-      input
-    );
+      input,
+    )
 
     // Return immediately with the execution ID
     return NextResponse.json({
       executionId: execution.id,
-      status: "running",
-    });
+      status: 'running',
+    })
   } catch (error) {
-    console.error("Failed to start workflow execution:", error);
+    console.error('Failed to start workflow execution:', error)
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : "Failed to execute workflow",
+          error instanceof Error ? error.message : 'Failed to execute workflow',
       },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }

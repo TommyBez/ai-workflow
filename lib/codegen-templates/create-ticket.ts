@@ -19,4 +19,4 @@ export async function createTicketStep(input: {
   });
   
   return issue;
-}`;
+}`

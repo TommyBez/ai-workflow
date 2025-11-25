@@ -1,8 +1,8 @@
-"use client";
+'use client'
 
-import { Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Plus } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -10,37 +10,37 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
-import { IntegrationsManager } from "./integrations-manager";
+} from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
+import { IntegrationsManager } from './integrations-manager'
 
 type IntegrationsDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-};
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
 
 export function IntegrationsDialog({
   open,
   onOpenChange,
 }: IntegrationsDialogProps) {
-  const [loading, setLoading] = useState(true);
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [loading, setLoading] = useState(true)
+  const [showCreateDialog, setShowCreateDialog] = useState(false)
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
+    setLoading(true)
     try {
       // IntegrationsManager handles its own loading
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0))
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
     if (open) {
-      loadAll();
+      loadAll()
     }
-  }, [open, loadAll]);
+  }, [open, loadAll])
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -74,5 +74,5 @@ export function IntegrationsDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

@@ -18,4 +18,4 @@ export async function sendSlackMessageStep(input: {
   });
   
   return result;
-}`;
+}`

@@ -1,26 +1,26 @@
-"use client";
+'use client'
 
-import { AlertTriangle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { AlertTriangle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { IntegrationFormDialog } from '@/components/settings/integration-form-dialog'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { api, type Integration, type IntegrationType } from "@/lib/api-client";
-import { IntegrationFormDialog } from "@/components/settings/integration-form-dialog";
+} from '@/components/ui/select'
+import { Separator } from '@/components/ui/separator'
+import { api, type Integration, type IntegrationType } from '@/lib/api-client'
 
 type IntegrationSelectorProps = {
-  integrationType: IntegrationType;
-  value?: string;
-  onChange: (integrationId: string) => void;
-  onOpenSettings?: () => void;
-  label?: string;
-  disabled?: boolean;
-};
+  integrationType: IntegrationType
+  value?: string
+  onChange: (integrationId: string) => void
+  onOpenSettings?: () => void
+  label?: string
+  disabled?: boolean
+}
 
 export function IntegrationSelector({
   integrationType,
@@ -30,48 +30,48 @@ export function IntegrationSelector({
   label,
   disabled,
 }: IntegrationSelectorProps) {
-  const [integrations, setIntegrations] = useState<Integration[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showNewDialog, setShowNewDialog] = useState(false);
+  const [integrations, setIntegrations] = useState<Integration[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showNewDialog, setShowNewDialog] = useState(false)
 
   const loadIntegrations = async () => {
     try {
-      setLoading(true);
-      const all = await api.integration.getAll();
-      const filtered = all.filter((i) => i.type === integrationType);
-      setIntegrations(filtered);
-      
+      setLoading(true)
+      const all = await api.integration.getAll()
+      const filtered = all.filter((i) => i.type === integrationType)
+      setIntegrations(filtered)
+
       // Auto-select if only one option and nothing selected yet
       if (filtered.length === 1 && !value) {
-        onChange(filtered[0].id);
+        onChange(filtered[0].id)
       }
     } catch (error) {
-      console.error("Failed to load integrations:", error);
+      console.error('Failed to load integrations:', error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    loadIntegrations();
+    loadIntegrations()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [integrationType]);
+  }, [integrationType])
 
   const handleValueChange = (newValue: string) => {
-    if (newValue === "__new__") {
-      setShowNewDialog(true);
-    } else if (newValue === "__manage__") {
-      onOpenSettings?.();
+    if (newValue === '__new__') {
+      setShowNewDialog(true)
+    } else if (newValue === '__manage__') {
+      onOpenSettings?.()
     } else {
-      onChange(newValue);
+      onChange(newValue)
     }
-  };
+  }
 
   const handleNewIntegrationCreated = async (integrationId: string) => {
-    await loadIntegrations();
-    onChange(integrationId);
-    setShowNewDialog(false);
-  };
+    await loadIntegrations()
+    onChange(integrationId)
+    setShowNewDialog(false)
+  }
 
   if (loading) {
     return (
@@ -80,13 +80,17 @@ export function IntegrationSelector({
           <SelectValue placeholder="Loading..." />
         </SelectTrigger>
       </Select>
-    );
+    )
   }
 
   if (integrations.length === 0) {
     return (
       <div className="space-y-2">
-        <Select disabled={disabled} onValueChange={handleValueChange} value={value}>
+        <Select
+          disabled={disabled}
+          onValueChange={handleValueChange}
+          value={value}
+        >
           <SelectTrigger className="flex-1">
             <div className="flex items-center gap-2">
               <div className="rounded-full bg-orange-500/50 p-0.5">
@@ -100,7 +104,7 @@ export function IntegrationSelector({
             <SelectItem value="__manage__">Manage Integrations</SelectItem>
           </SelectContent>
         </Select>
-        
+
         <IntegrationFormDialog
           mode="create"
           onClose={() => setShowNewDialog(false)}
@@ -109,13 +113,17 @@ export function IntegrationSelector({
           preselectedType={integrationType}
         />
       </div>
-    );
+    )
   }
 
   return (
     <div className="flex items-center gap-2">
       {label && <span className="text-muted-foreground text-sm">{label}</span>}
-      <Select disabled={disabled} onValueChange={handleValueChange} value={value}>
+      <Select
+        disabled={disabled}
+        onValueChange={handleValueChange}
+        value={value}
+      >
         <SelectTrigger className="flex-1">
           <SelectValue placeholder="Select integration..." />
         </SelectTrigger>
@@ -130,7 +138,7 @@ export function IntegrationSelector({
           ))}
         </SelectContent>
       </Select>
-      
+
       <IntegrationFormDialog
         mode="create"
         onClose={() => setShowNewDialog(false)}
@@ -139,6 +147,5 @@ export function IntegrationSelector({
         preselectedType={integrationType}
       />
     </div>
-  );
+  )
 }
-

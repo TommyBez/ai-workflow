@@ -5,86 +5,86 @@
  * SECURITY PATTERN - External Secret Store:
  * Step fetches credentials using workflow ID reference
  */
-import "server-only";
+import 'server-only'
 
-import { generateObject, generateText } from "ai";
-import { z } from "zod";
-import { fetchCredentials } from "../credential-fetcher";
+import { generateObject, generateText } from 'ai'
+import { z } from 'zod'
+import { fetchCredentials } from '../credential-fetcher'
 
 type SchemaField = {
-  name: string;
-  type: string;
-};
+  name: string
+  type: string
+}
 
 /**
  * Determines the provider from the model ID
  */
 function getProviderFromModel(modelId: string): string {
-  if (modelId.startsWith("claude-")) {
-    return "anthropic";
+  if (modelId.startsWith('claude-')) {
+    return 'anthropic'
   }
-  if (modelId.startsWith("gpt-") || modelId.startsWith("o1-")) {
-    return "openai";
+  if (modelId.startsWith('gpt-') || modelId.startsWith('o1-')) {
+    return 'openai'
   }
-  return "openai"; // default
+  return 'openai' // default
 }
 
 /**
  * Builds a Zod schema from a field definition array
  */
 function buildZodSchema(
-  fields: SchemaField[]
+  fields: SchemaField[],
 ): z.ZodObject<Record<string, z.ZodTypeAny>> {
-  const schemaShape: Record<string, z.ZodTypeAny> = {};
+  const schemaShape: Record<string, z.ZodTypeAny> = {}
 
   for (const field of fields) {
-    if (field.type === "string") {
-      schemaShape[field.name] = z.string();
-    } else if (field.type === "number") {
-      schemaShape[field.name] = z.number();
-    } else if (field.type === "boolean") {
-      schemaShape[field.name] = z.boolean();
+    if (field.type === 'string') {
+      schemaShape[field.name] = z.string()
+    } else if (field.type === 'number') {
+      schemaShape[field.name] = z.number()
+    } else if (field.type === 'boolean') {
+      schemaShape[field.name] = z.boolean()
     }
   }
 
-  return z.object(schemaShape);
+  return z.object(schemaShape)
 }
 
 export async function generateTextStep(input: {
-  integrationId?: string;
-  aiModel?: string;
-  aiPrompt?: string;
-  aiFormat?: string;
-  aiSchema?: string;
+  integrationId?: string
+  aiModel?: string
+  aiPrompt?: string
+  aiFormat?: string
+  aiSchema?: string
 }): Promise<{ text: string } | Record<string, unknown>> {
-  "use step";
+  'use step'
 
   const credentials = input.integrationId
     ? await fetchCredentials(input.integrationId)
-    : {};
+    : {}
 
-  const apiKey = credentials.AI_GATEWAY_API_KEY || credentials.OPENAI_API_KEY;
+  const apiKey = credentials.AI_GATEWAY_API_KEY || credentials.OPENAI_API_KEY
 
   if (!apiKey) {
     throw new Error(
-      "AI_GATEWAY_API_KEY or OPENAI_API_KEY is not configured. Please add it in Project Integrations."
-    );
+      'AI_GATEWAY_API_KEY or OPENAI_API_KEY is not configured. Please add it in Project Integrations.',
+    )
   }
 
-  const modelId = input.aiModel || "gpt-5";
-  const promptText = input.aiPrompt || "";
+  const modelId = input.aiModel || 'gpt-5'
+  const promptText = input.aiPrompt || ''
 
-  if (!promptText || promptText.trim() === "") {
-    throw new Error("Prompt is required for text generation");
+  if (!promptText || promptText.trim() === '') {
+    throw new Error('Prompt is required for text generation')
   }
 
-  const providerName = getProviderFromModel(modelId);
-  const modelString = `${providerName}/${modelId}`;
+  const providerName = getProviderFromModel(modelId)
+  const modelString = `${providerName}/${modelId}`
 
-  if (input.aiFormat === "object" && input.aiSchema) {
+  if (input.aiFormat === 'object' && input.aiSchema) {
     try {
-      const schema = JSON.parse(input.aiSchema) as SchemaField[];
-      const zodSchema = buildZodSchema(schema);
+      const schema = JSON.parse(input.aiSchema) as SchemaField[]
+      const zodSchema = buildZodSchema(schema)
 
       const { object } = await generateObject({
         model: modelString,
@@ -93,9 +93,9 @@ export async function generateTextStep(input: {
         headers: {
           Authorization: `Bearer ${apiKey}`,
         },
-      });
+      })
 
-      return object;
+      return object
     } catch {
       // If structured output fails, fall back to text generation
     }
@@ -107,7 +107,7 @@ export async function generateTextStep(input: {
     headers: {
       Authorization: `Bearer ${apiKey}`,
     },
-  });
+  })
 
-  return { text };
+  return { text }
 }

@@ -1,4 +1,4 @@
-"use client";
+'use client'
 
 import {
   Database,
@@ -9,110 +9,110 @@ import {
   Sparkles,
   Ticket,
   Zap,
-} from "lucide-react";
-import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { IntegrationIcon } from "@/components/ui/integration-icon";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+} from 'lucide-react'
+import { useState } from 'react'
+import { Input } from '@/components/ui/input'
+import { IntegrationIcon } from '@/components/ui/integration-icon'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 
 type ActionType = {
-  id: string;
-  label: string;
-  description: string;
-  category: string;
-  icon: React.ComponentType<{ className?: string }>;
-  integration?: "linear" | "resend" | "slack" | "vercel";
-};
+  id: string
+  label: string
+  description: string
+  category: string
+  icon: React.ComponentType<{ className?: string }>
+  integration?: 'linear' | 'resend' | 'slack' | 'vercel'
+}
 
 const actions: ActionType[] = [
   {
-    id: "HTTP Request",
-    label: "HTTP Request",
-    description: "Make an HTTP request to any API",
-    category: "System",
+    id: 'HTTP Request',
+    label: 'HTTP Request',
+    description: 'Make an HTTP request to any API',
+    category: 'System',
     icon: Zap,
   },
   {
-    id: "Database Query",
-    label: "Database Query",
-    description: "Query your database",
-    category: "System",
+    id: 'Database Query',
+    label: 'Database Query',
+    description: 'Query your database',
+    category: 'System',
     icon: Database,
   },
   {
-    id: "Condition",
-    label: "Condition",
-    description: "Branch based on a condition",
-    category: "System",
+    id: 'Condition',
+    label: 'Condition',
+    description: 'Branch based on a condition',
+    category: 'System',
     icon: Settings,
   },
   {
-    id: "Send Email",
-    label: "Send Email",
-    description: "Send an email via Resend",
-    category: "Resend",
+    id: 'Send Email',
+    label: 'Send Email',
+    description: 'Send an email via Resend',
+    category: 'Resend',
     icon: Mail,
-    integration: "resend",
+    integration: 'resend',
   },
   {
-    id: "Send Slack Message",
-    label: "Send Slack Message",
-    description: "Post a message to Slack",
-    category: "Slack",
+    id: 'Send Slack Message',
+    label: 'Send Slack Message',
+    description: 'Post a message to Slack',
+    category: 'Slack',
     icon: MessageSquare,
-    integration: "slack",
+    integration: 'slack',
   },
   {
-    id: "Create Ticket",
-    label: "Create Ticket",
-    description: "Create a Linear ticket",
-    category: "Linear",
+    id: 'Create Ticket',
+    label: 'Create Ticket',
+    description: 'Create a Linear ticket',
+    category: 'Linear',
     icon: Ticket,
-    integration: "linear",
+    integration: 'linear',
   },
   {
-    id: "Find Issues",
-    label: "Find Issues",
-    description: "Search Linear issues",
-    category: "Linear",
+    id: 'Find Issues',
+    label: 'Find Issues',
+    description: 'Search Linear issues',
+    category: 'Linear',
     icon: Ticket,
-    integration: "linear",
+    integration: 'linear',
   },
   {
-    id: "Generate Text",
-    label: "Generate Text",
-    description: "Generate text with AI",
-    category: "AI Gateway",
+    id: 'Generate Text',
+    label: 'Generate Text',
+    description: 'Generate text with AI',
+    category: 'AI Gateway',
     icon: Sparkles,
-    integration: "vercel",
+    integration: 'vercel',
   },
   {
-    id: "Generate Image",
-    label: "Generate Image",
-    description: "Generate images with AI",
-    category: "AI Gateway",
+    id: 'Generate Image',
+    label: 'Generate Image',
+    description: 'Generate images with AI',
+    category: 'AI Gateway',
     icon: Sparkles,
-    integration: "vercel",
+    integration: 'vercel',
   },
-];
+]
 
 type ActionGridProps = {
-  onSelectAction: (actionType: string) => void;
-  disabled?: boolean;
-};
+  onSelectAction: (actionType: string) => void
+  disabled?: boolean
+}
 
 export function ActionGrid({ onSelectAction, disabled }: ActionGridProps) {
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState('')
 
   const filteredActions = actions.filter((action) => {
-    const searchTerm = filter.toLowerCase();
+    const searchTerm = filter.toLowerCase()
     return (
       action.label.toLowerCase().includes(searchTerm) ||
       action.description.toLowerCase().includes(searchTerm) ||
       action.category.toLowerCase().includes(searchTerm)
-    );
-  });
+    )
+  })
 
   return (
     <div className="flex flex-col gap-4">
@@ -137,8 +137,8 @@ export function ActionGrid({ onSelectAction, disabled }: ActionGridProps) {
         {filteredActions.map((action) => (
           <button
             className={cn(
-              "flex flex-col items-center justify-center gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary hover:bg-accent",
-              disabled && "pointer-events-none opacity-50"
+              'flex flex-col items-center justify-center gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary hover:bg-accent',
+              disabled && 'pointer-events-none opacity-50',
             )}
             disabled={disabled}
             key={action.id}
@@ -164,5 +164,5 @@ export function ActionGrid({ onSelectAction, disabled }: ActionGridProps) {
         </p>
       )}
     </div>
-  );
+  )
 }

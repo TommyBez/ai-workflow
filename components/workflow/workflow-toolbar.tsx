@@ -1,7 +1,7 @@
-"use client";
+'use client'
 
-import { useReactFlow } from "@xyflow/react";
-import { useAtom, useSetAtom } from "jotai";
+import { useReactFlow } from '@xyflow/react'
+import { useAtom, useSetAtom } from 'jotai'
 import {
   Check,
   ChevronDown,
@@ -14,11 +14,11 @@ import {
   Settings2,
   Trash2,
   Undo2,
-} from "lucide-react";
-import { nanoid } from "nanoid";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+} from 'lucide-react'
+import { nanoid } from 'nanoid'
+import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,9 +28,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Dialog,
   DialogContent,
@@ -38,19 +38,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { api } from "@/lib/api-client";
-import { useSession } from "@/lib/auth-client";
+} from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { api } from '@/lib/api-client'
+import { useSession } from '@/lib/auth-client'
 import {
   addNodeAtom,
   canRedoAtom,
@@ -77,43 +77,43 @@ import {
   updateNodeDataAtom,
   type WorkflowEdge,
   type WorkflowNode,
-} from "@/lib/workflow-store";
-import { Panel } from "../ai-elements/panel";
-import { DeployButton } from "../deploy-button";
-import { GitHubStarsButton } from "../github-stars-button";
-import { WorkflowIcon } from "../ui/workflow-icon";
-import { UserMenu } from "../workflows/user-menu";
-import { PanelInner } from "./node-config-panel";
+} from '@/lib/workflow-store'
+import { Panel } from '../ai-elements/panel'
+import { DeployButton } from '../deploy-button'
+import { GitHubStarsButton } from '../github-stars-button'
+import { WorkflowIcon } from '../ui/workflow-icon'
+import { UserMenu } from '../workflows/user-menu'
+import { PanelInner } from './node-config-panel'
 
 type WorkflowToolbarProps = {
-  workflowId?: string;
-};
+  workflowId?: string
+}
 
 // Helper functions to reduce complexity
 function updateNodesStatus(
   nodes: WorkflowNode[],
   updateNodeData: (update: {
-    id: string;
-    data: { status?: "idle" | "running" | "success" | "error" };
+    id: string
+    data: { status?: 'idle' | 'running' | 'success' | 'error' }
   }) => void,
-  status: "idle" | "running" | "success" | "error"
+  status: 'idle' | 'running' | 'success' | 'error',
 ) {
   for (const node of nodes) {
-    updateNodeData({ id: node.id, data: { status } });
+    updateNodeData({ id: node.id, data: { status } })
   }
 }
 
 type ExecuteTestWorkflowParams = {
-  workflowId: string;
-  nodes: WorkflowNode[];
+  workflowId: string
+  nodes: WorkflowNode[]
   updateNodeData: (update: {
-    id: string;
-    data: { status?: "idle" | "running" | "success" | "error" };
-  }) => void;
-  pollingIntervalRef: React.MutableRefObject<NodeJS.Timeout | null>;
-  setIsExecuting: (value: boolean) => void;
-  setSelectedExecutionId: (value: string | null) => void;
-};
+    id: string
+    data: { status?: 'idle' | 'running' | 'success' | 'error' }
+  }) => void
+  pollingIntervalRef: React.MutableRefObject<NodeJS.Timeout | null>
+  setIsExecuting: (value: boolean) => void
+  setSelectedExecutionId: (value: string | null) => void
+}
 
 async function executeTestWorkflow({
   workflowId,
@@ -124,40 +124,40 @@ async function executeTestWorkflow({
   setSelectedExecutionId,
 }: ExecuteTestWorkflowParams) {
   // Set all nodes to idle first
-  updateNodesStatus(nodes, updateNodeData, "idle");
+  updateNodesStatus(nodes, updateNodeData, 'idle')
 
   // Immediately set trigger nodes to running for instant visual feedback
   for (const node of nodes) {
-    if (node.data.type === "trigger") {
-      updateNodeData({ id: node.id, data: { status: "running" } });
+    if (node.data.type === 'trigger') {
+      updateNodeData({ id: node.id, data: { status: 'running' } })
     }
   }
 
   try {
     // Start the execution via API
     const response = await fetch(`/api/workflow/${workflowId}/execute`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({ input: {} }),
-    });
+    })
 
     if (!response.ok) {
-      throw new Error("Failed to execute workflow");
+      throw new Error('Failed to execute workflow')
     }
 
-    const result = await response.json();
+    const result = await response.json()
 
     // Select the new execution
-    setSelectedExecutionId(result.executionId);
+    setSelectedExecutionId(result.executionId)
 
     // Poll for execution status updates
     const pollInterval = setInterval(async () => {
       try {
         const statusData = await api.workflow.getExecutionStatus(
-          result.executionId
-        );
+          result.executionId,
+        )
 
         // Update node statuses based on the execution logs
         for (const nodeStatus of statusData.nodeStatuses) {
@@ -165,64 +165,64 @@ async function executeTestWorkflow({
             id: nodeStatus.nodeId,
             data: {
               status: nodeStatus.status as
-                | "idle"
-                | "running"
-                | "success"
-                | "error",
+                | 'idle'
+                | 'running'
+                | 'success'
+                | 'error',
             },
-          });
+          })
         }
 
         // Stop polling if execution is complete
-        if (statusData.status !== "running") {
+        if (statusData.status !== 'running') {
           if (pollingIntervalRef.current) {
-            clearInterval(pollingIntervalRef.current);
-            pollingIntervalRef.current = null;
+            clearInterval(pollingIntervalRef.current)
+            pollingIntervalRef.current = null
           }
 
-          if (statusData.status === "error") {
-            toast.error("Test run failed");
+          if (statusData.status === 'error') {
+            toast.error('Test run failed')
           }
 
-          setIsExecuting(false);
+          setIsExecuting(false)
 
           // Don't reset node statuses - let them show the final state
           // The user can click another run or deselect to reset
         }
       } catch (error) {
-        console.error("Failed to poll execution status:", error);
+        console.error('Failed to poll execution status:', error)
       }
-    }, 500); // Poll every 500ms
+    }, 500) // Poll every 500ms
 
-    pollingIntervalRef.current = pollInterval;
+    pollingIntervalRef.current = pollInterval
   } catch (error) {
-    console.error("Failed to execute workflow:", error);
+    console.error('Failed to execute workflow:', error)
     toast.error(
-      error instanceof Error ? error.message : "Failed to execute workflow"
-    );
-    updateNodesStatus(nodes, updateNodeData, "error");
-    setIsExecuting(false);
+      error instanceof Error ? error.message : 'Failed to execute workflow',
+    )
+    updateNodesStatus(nodes, updateNodeData, 'error')
+    setIsExecuting(false)
   }
 }
 
 // Hook for workflow handlers
 type WorkflowHandlerParams = {
-  currentWorkflowId: string | null;
-  nodes: WorkflowNode[];
-  edges: WorkflowEdge[];
+  currentWorkflowId: string | null
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
   updateNodeData: (update: {
-    id: string;
-    data: { status?: "idle" | "running" | "success" | "error" };
-  }) => void;
-  setIsExecuting: (value: boolean) => void;
-  setIsSaving: (value: boolean) => void;
-  setHasUnsavedChanges: (value: boolean) => void;
-  setActiveTab: (value: string) => void;
-  setNodes: (nodes: WorkflowNode[]) => void;
-  setEdges: (edges: WorkflowEdge[]) => void;
-  setSelectedNodeId: (id: string | null) => void;
-  setSelectedExecutionId: (id: string | null) => void;
-};
+    id: string
+    data: { status?: 'idle' | 'running' | 'success' | 'error' }
+  }) => void
+  setIsExecuting: (value: boolean) => void
+  setIsSaving: (value: boolean) => void
+  setHasUnsavedChanges: (value: boolean) => void
+  setActiveTab: (value: string) => void
+  setNodes: (nodes: WorkflowNode[]) => void
+  setEdges: (edges: WorkflowEdge[]) => void
+  setSelectedNodeId: (id: string | null) => void
+  setSelectedExecutionId: (id: string | null) => void
+}
 
 function useWorkflowHandlers({
   currentWorkflowId,
@@ -238,51 +238,51 @@ function useWorkflowHandlers({
   setSelectedNodeId,
   setSelectedExecutionId,
 }: WorkflowHandlerParams) {
-  const [showUnsavedRunDialog, setShowUnsavedRunDialog] = useState(false);
-  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const [showUnsavedRunDialog, setShowUnsavedRunDialog] = useState(false)
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
   // Cleanup polling interval on unmount
   useEffect(
     () => () => {
       if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
+        clearInterval(pollingIntervalRef.current)
       }
     },
-    []
-  );
+    [],
+  )
 
   const handleSave = async () => {
     if (!currentWorkflowId) {
-      return;
+      return
     }
 
-    setIsSaving(true);
+    setIsSaving(true)
     try {
-      await api.workflow.update(currentWorkflowId, { nodes, edges });
-      setHasUnsavedChanges(false);
+      await api.workflow.update(currentWorkflowId, { nodes, edges })
+      setHasUnsavedChanges(false)
     } catch (error) {
-      console.error("Failed to save workflow:", error);
-      toast.error("Failed to save workflow. Please try again.");
+      console.error('Failed to save workflow:', error)
+      toast.error('Failed to save workflow. Please try again.')
     } finally {
-      setIsSaving(false);
+      setIsSaving(false)
     }
-  };
+  }
 
   const executeWorkflow = async () => {
     if (!currentWorkflowId) {
-      toast.error("Please save the workflow before executing");
-      return;
+      toast.error('Please save the workflow before executing')
+      return
     }
 
     // Switch to Runs tab when starting a test run
-    setActiveTab("runs");
+    setActiveTab('runs')
 
     // Deselect all nodes and edges
-    setNodes(nodes.map((node) => ({ ...node, selected: false })));
-    setEdges(edges.map((edge) => ({ ...edge, selected: false })));
-    setSelectedNodeId(null);
+    setNodes(nodes.map((node) => ({ ...node, selected: false })))
+    setEdges(edges.map((edge) => ({ ...edge, selected: false })))
+    setSelectedNodeId(null)
 
-    setIsExecuting(true);
+    setIsExecuting(true)
     await executeTestWorkflow({
       workflowId: currentWorkflowId,
       nodes,
@@ -290,81 +290,81 @@ function useWorkflowHandlers({
       pollingIntervalRef,
       setIsExecuting,
       setSelectedExecutionId,
-    });
+    })
     // Don't set executing to false here - let polling handle it
-  };
+  }
 
   const handleExecute = async () => {
-    await executeWorkflow();
-  };
+    await executeWorkflow()
+  }
 
   return {
     showUnsavedRunDialog,
     setShowUnsavedRunDialog,
     handleSave,
     handleExecute,
-  };
+  }
 }
 
 // Hook for workflow state management
 function useWorkflowState() {
-  const [nodes, setNodes] = useAtom(nodesAtom);
-  const [edges, setEdges] = useAtom(edgesAtom);
-  const [isExecuting, setIsExecuting] = useAtom(isExecutingAtom);
-  const [isGenerating] = useAtom(isGeneratingAtom);
-  const clearWorkflow = useSetAtom(clearWorkflowAtom);
-  const updateNodeData = useSetAtom(updateNodeDataAtom);
-  const [currentWorkflowId] = useAtom(currentWorkflowIdAtom);
+  const [nodes, setNodes] = useAtom(nodesAtom)
+  const [edges, setEdges] = useAtom(edgesAtom)
+  const [isExecuting, setIsExecuting] = useAtom(isExecutingAtom)
+  const [isGenerating] = useAtom(isGeneratingAtom)
+  const clearWorkflow = useSetAtom(clearWorkflowAtom)
+  const updateNodeData = useSetAtom(updateNodeDataAtom)
+  const [currentWorkflowId] = useAtom(currentWorkflowIdAtom)
   const [workflowName, setCurrentWorkflowName] = useAtom(
-    currentWorkflowNameAtom
-  );
-  const router = useRouter();
-  const [showClearDialog, setShowClearDialog] = useAtom(showClearDialogAtom);
-  const [showDeleteDialog, setShowDeleteDialog] = useAtom(showDeleteDialogAtom);
-  const [isSaving, setIsSaving] = useAtom(isSavingAtom);
+    currentWorkflowNameAtom,
+  )
+  const router = useRouter()
+  const [showClearDialog, setShowClearDialog] = useAtom(showClearDialogAtom)
+  const [showDeleteDialog, setShowDeleteDialog] = useAtom(showDeleteDialogAtom)
+  const [isSaving, setIsSaving] = useAtom(isSavingAtom)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useAtom(
-    hasUnsavedChangesAtom
-  );
-  const undo = useSetAtom(undoAtom);
-  const redo = useSetAtom(redoAtom);
-  const addNode = useSetAtom(addNodeAtom);
-  const [canUndo] = useAtom(canUndoAtom);
-  const [canRedo] = useAtom(canRedoAtom);
-  const { data: session } = useSession();
-  const setActiveTab = useSetAtom(propertiesPanelActiveTabAtom);
-  const setSelectedNodeId = useSetAtom(selectedNodeAtom);
-  const setSelectedExecutionId = useSetAtom(selectedExecutionIdAtom);
+    hasUnsavedChangesAtom,
+  )
+  const undo = useSetAtom(undoAtom)
+  const redo = useSetAtom(redoAtom)
+  const addNode = useSetAtom(addNodeAtom)
+  const [canUndo] = useAtom(canUndoAtom)
+  const [canRedo] = useAtom(canRedoAtom)
+  const { data: session } = useSession()
+  const setActiveTab = useSetAtom(propertiesPanelActiveTabAtom)
+  const setSelectedNodeId = useSetAtom(selectedNodeAtom)
+  const setSelectedExecutionId = useSetAtom(selectedExecutionIdAtom)
 
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [showCodeDialog, setShowCodeDialog] = useState(false);
-  const [generatedCode, _setGeneratedCode] = useState<string>("");
+  const [isDownloading, setIsDownloading] = useState(false)
+  const [showCodeDialog, setShowCodeDialog] = useState(false)
+  const [generatedCode, _setGeneratedCode] = useState<string>('')
   const [allWorkflows, setAllWorkflows] = useState<
     Array<{
-      id: string;
-      name: string;
-      updatedAt: string;
+      id: string
+      name: string
+      updatedAt: string
     }>
-  >([]);
-  const [showRenameDialog, setShowRenameDialog] = useState(false);
-  const [newWorkflowName, setNewWorkflowName] = useState(workflowName);
+  >([])
+  const [showRenameDialog, setShowRenameDialog] = useState(false)
+  const [newWorkflowName, setNewWorkflowName] = useState(workflowName)
 
   // Sync newWorkflowName when workflowName changes
   useEffect(() => {
-    setNewWorkflowName(workflowName);
-  }, [workflowName]);
+    setNewWorkflowName(workflowName)
+  }, [workflowName])
 
   // Load all workflows on mount
   useEffect(() => {
     const loadAllWorkflows = async () => {
       try {
-        const workflows = await api.workflow.getAll();
-        setAllWorkflows(workflows);
+        const workflows = await api.workflow.getAll()
+        setAllWorkflows(workflows)
       } catch (error) {
-        console.error("Failed to load workflows:", error);
+        console.error('Failed to load workflows:', error)
       }
-    };
-    loadAllWorkflows();
-  }, []);
+    }
+    loadAllWorkflows()
+  }, [])
 
   return {
     nodes,
@@ -408,7 +408,7 @@ function useWorkflowState() {
     setEdges,
     setSelectedNodeId,
     setSelectedExecutionId,
-  };
+  }
 }
 
 // Hook for workflow actions
@@ -436,7 +436,7 @@ function useWorkflowActions(state: ReturnType<typeof useWorkflowState>) {
     setEdges,
     setSelectedNodeId,
     setSelectedExecutionId,
-  } = state;
+  } = state
 
   const {
     showUnsavedRunDialog,
@@ -456,125 +456,125 @@ function useWorkflowActions(state: ReturnType<typeof useWorkflowState>) {
     setEdges,
     setSelectedNodeId,
     setSelectedExecutionId,
-  });
+  })
 
   const handleSaveAndRun = async () => {
-    await handleSave();
-    setShowUnsavedRunDialog(false);
-    await handleExecute();
-  };
+    await handleSave()
+    setShowUnsavedRunDialog(false)
+    await handleExecute()
+  }
 
   const handleRunWithoutSaving = async () => {
-    setShowUnsavedRunDialog(false);
-    await handleExecute();
-  };
+    setShowUnsavedRunDialog(false)
+    await handleExecute()
+  }
 
   const handleClearWorkflow = () => {
-    clearWorkflow();
-    setShowClearDialog(false);
-  };
+    clearWorkflow()
+    setShowClearDialog(false)
+  }
 
   const handleDeleteWorkflow = async () => {
     if (!currentWorkflowId) {
-      return;
+      return
     }
 
     try {
-      await api.workflow.delete(currentWorkflowId);
-      setShowDeleteDialog(false);
-      toast.success("Workflow deleted successfully");
-      window.location.href = "/";
+      await api.workflow.delete(currentWorkflowId)
+      setShowDeleteDialog(false)
+      toast.success('Workflow deleted successfully')
+      window.location.href = '/'
     } catch (error) {
-      console.error("Failed to delete workflow:", error);
-      toast.error("Failed to delete workflow. Please try again.");
+      console.error('Failed to delete workflow:', error)
+      toast.error('Failed to delete workflow. Please try again.')
     }
-  };
+  }
 
   const handleRenameWorkflow = async () => {
     if (!(currentWorkflowId && newWorkflowName.trim())) {
-      return;
+      return
     }
 
     try {
       await api.workflow.update(currentWorkflowId, {
         name: newWorkflowName,
-      });
-      setShowRenameDialog(false);
-      setCurrentWorkflowName(newWorkflowName);
-      toast.success("Workflow renamed successfully");
-      const workflows = await api.workflow.getAll();
-      setAllWorkflows(workflows);
+      })
+      setShowRenameDialog(false)
+      setCurrentWorkflowName(newWorkflowName)
+      toast.success('Workflow renamed successfully')
+      const workflows = await api.workflow.getAll()
+      setAllWorkflows(workflows)
     } catch (error) {
-      console.error("Failed to rename workflow:", error);
-      toast.error("Failed to rename workflow. Please try again.");
+      console.error('Failed to rename workflow:', error)
+      toast.error('Failed to rename workflow. Please try again.')
     }
-  };
+  }
 
   const handleDownload = async () => {
     if (!currentWorkflowId) {
-      toast.error("Please save the workflow before downloading");
-      return;
+      toast.error('Please save the workflow before downloading')
+      return
     }
 
-    setIsDownloading(true);
-    toast.info("Preparing workflow files for download...");
+    setIsDownloading(true)
+    toast.info('Preparing workflow files for download...')
 
     try {
-      const result = await api.workflow.download(currentWorkflowId);
+      const result = await api.workflow.download(currentWorkflowId)
 
       if (!result.success) {
-        throw new Error(result.error || "Failed to prepare download");
+        throw new Error(result.error || 'Failed to prepare download')
       }
 
       if (!result.files) {
-        throw new Error("No files to download");
+        throw new Error('No files to download')
       }
 
       // Import JSZip dynamically
-      const JSZip = (await import("jszip")).default;
-      const zip = new JSZip();
+      const JSZip = (await import('jszip')).default
+      const zip = new JSZip()
 
       // Add all files to the zip
       for (const [path, content] of Object.entries(result.files)) {
-        zip.file(path, content);
+        zip.file(path, content)
       }
 
       // Generate the zip file
-      const blob = await zip.generateAsync({ type: "blob" });
+      const blob = await zip.generateAsync({ type: 'blob' })
 
       // Create download link
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${workflowName.toLowerCase().replace(/[^a-z0-9]/g, "-")}-workflow.zip`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${workflowName.toLowerCase().replace(/[^a-z0-9]/g, '-')}-workflow.zip`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
 
-      toast.success("Workflow downloaded successfully!");
+      toast.success('Workflow downloaded successfully!')
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to download workflow"
-      );
+        error instanceof Error ? error.message : 'Failed to download workflow',
+      )
     } finally {
-      setIsDownloading(false);
+      setIsDownloading(false)
     }
-  };
+  }
 
   const loadWorkflows = async () => {
     try {
-      const workflows = await api.workflow.getAll();
-      setAllWorkflows(workflows);
+      const workflows = await api.workflow.getAll()
+      setAllWorkflows(workflows)
     } catch (error) {
-      console.error("Failed to load workflows:", error);
+      console.error('Failed to load workflows:', error)
     }
-  };
+  }
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(generatedCode);
-    toast.success("Code copied to clipboard");
-  };
+    navigator.clipboard.writeText(generatedCode)
+    toast.success('Code copied to clipboard')
+  }
 
   return {
     showUnsavedRunDialog,
@@ -589,7 +589,7 @@ function useWorkflowActions(state: ReturnType<typeof useWorkflowState>) {
     handleDownload,
     loadWorkflows,
     handleCopyCode,
-  };
+  }
 }
 
 // Toolbar Actions Component - handles add step, undo/redo, save, and run buttons
@@ -598,99 +598,99 @@ function ToolbarActions({
   state,
   actions,
 }: {
-  workflowId?: string;
-  state: ReturnType<typeof useWorkflowState>;
-  actions: ReturnType<typeof useWorkflowActions>;
+  workflowId?: string
+  state: ReturnType<typeof useWorkflowState>
+  actions: ReturnType<typeof useWorkflowActions>
 }) {
-  const [showPropertiesSheet, setShowPropertiesSheet] = useState(false);
-  const [showDeleteAlert, setShowDeleteAlert] = useState(false);
-  const [selectedNodeId] = useAtom(selectedNodeAtom);
-  const [selectedEdgeId] = useAtom(selectedEdgeAtom);
-  const [nodes] = useAtom(nodesAtom);
-  const [edges] = useAtom(edgesAtom);
-  const deleteNode = useSetAtom(deleteNodeAtom);
-  const deleteEdge = useSetAtom(deleteEdgeAtom);
-  const { screenToFlowPosition } = useReactFlow();
+  const [showPropertiesSheet, setShowPropertiesSheet] = useState(false)
+  const [showDeleteAlert, setShowDeleteAlert] = useState(false)
+  const [selectedNodeId] = useAtom(selectedNodeAtom)
+  const [selectedEdgeId] = useAtom(selectedEdgeAtom)
+  const [nodes] = useAtom(nodesAtom)
+  const [edges] = useAtom(edgesAtom)
+  const deleteNode = useSetAtom(deleteNodeAtom)
+  const deleteEdge = useSetAtom(deleteEdgeAtom)
+  const { screenToFlowPosition } = useReactFlow()
 
-  const selectedNode = nodes.find((node) => node.id === selectedNodeId);
-  const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId);
-  const hasSelection = selectedNode || selectedEdge;
+  const selectedNode = nodes.find((node) => node.id === selectedNodeId)
+  const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId)
+  const hasSelection = selectedNode || selectedEdge
 
   if (!workflowId) {
-    return null;
+    return null
   }
 
   const handleDelete = () => {
     if (selectedNodeId) {
-      deleteNode(selectedNodeId);
+      deleteNode(selectedNodeId)
     } else if (selectedEdgeId) {
-      deleteEdge(selectedEdgeId);
+      deleteEdge(selectedEdgeId)
     }
-    setShowDeleteAlert(false);
-  };
+    setShowDeleteAlert(false)
+  }
 
   const handleAddStep = () => {
     // Get the ReactFlow wrapper (the visible canvas container)
-    const flowWrapper = document.querySelector(".react-flow");
+    const flowWrapper = document.querySelector('.react-flow')
     if (!flowWrapper) {
-      return;
+      return
     }
 
-    const rect = flowWrapper.getBoundingClientRect();
+    const rect = flowWrapper.getBoundingClientRect()
     // Calculate center in absolute screen coordinates
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
+    const centerX = rect.left + rect.width / 2
+    const centerY = rect.top + rect.height / 2
 
     // Convert to flow coordinates
-    const position = screenToFlowPosition({ x: centerX, y: centerY });
+    const position = screenToFlowPosition({ x: centerX, y: centerY })
 
     // Adjust for node dimensions to center it properly
     // Action node is 192px wide and 192px tall (w-48 h-48 in Tailwind)
-    const nodeWidth = 192;
-    const nodeHeight = 192;
-    position.x -= nodeWidth / 2;
-    position.y -= nodeHeight / 2;
+    const nodeWidth = 192
+    const nodeHeight = 192
+    position.x -= nodeWidth / 2
+    position.y -= nodeHeight / 2
 
     // Check if there's already a node at this position
-    const offset = 20; // Offset distance in pixels
-    const threshold = 20; // How close nodes need to be to be considered overlapping
+    const offset = 20 // Offset distance in pixels
+    const threshold = 20 // How close nodes need to be to be considered overlapping
 
-    const finalPosition = { ...position };
-    let hasOverlap = true;
-    let attempts = 0;
-    const maxAttempts = 20; // Prevent infinite loop
+    const finalPosition = { ...position }
+    let hasOverlap = true
+    let attempts = 0
+    const maxAttempts = 20 // Prevent infinite loop
 
     while (hasOverlap && attempts < maxAttempts) {
       hasOverlap = state.nodes.some((node) => {
-        const dx = Math.abs(node.position.x - finalPosition.x);
-        const dy = Math.abs(node.position.y - finalPosition.y);
-        return dx < threshold && dy < threshold;
-      });
+        const dx = Math.abs(node.position.x - finalPosition.x)
+        const dy = Math.abs(node.position.y - finalPosition.y)
+        return dx < threshold && dy < threshold
+      })
 
       if (hasOverlap) {
         // Offset diagonally down-right
-        finalPosition.x += offset;
-        finalPosition.y += offset;
-        attempts += 1;
+        finalPosition.x += offset
+        finalPosition.y += offset
+        attempts += 1
       }
     }
 
     // Create new action node
     const newNode: WorkflowNode = {
       id: nanoid(),
-      type: "action",
+      type: 'action',
       position: finalPosition,
       data: {
-        label: "",
-        description: "",
-        type: "action",
+        label: '',
+        description: '',
+        type: 'action',
         config: {},
-        status: "idle",
+        status: 'idle',
       },
-    };
+    }
 
-    state.addNode(newNode);
-  };
+    state.addNode(newNode)
+  }
 
   return (
     <>
@@ -747,11 +747,11 @@ function ToolbarActions({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete {selectedNode ? "Node" : "Connection"}
+              Delete {selectedNode ? 'Node' : 'Connection'}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this{" "}
-              {selectedNode ? "node" : "connection"}? This action cannot be
+              Are you sure you want to delete this{' '}
+              {selectedNode ? 'node' : 'connection'}? This action cannot be
               undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -838,7 +838,7 @@ function ToolbarActions({
 
       <RunButtonGroup actions={actions} state={state} />
     </>
-  );
+  )
 }
 
 // Save Button Component
@@ -846,8 +846,8 @@ function SaveButton({
   state,
   handleSave,
 }: {
-  state: ReturnType<typeof useWorkflowState>;
-  handleSave: () => Promise<void>;
+  state: ReturnType<typeof useWorkflowState>
+  handleSave: () => Promise<void>
 }) {
   return (
     <Button
@@ -857,7 +857,7 @@ function SaveButton({
       }
       onClick={handleSave}
       size="icon"
-      title={state.isSaving ? "Saving..." : "Save workflow"}
+      title={state.isSaving ? 'Saving...' : 'Save workflow'}
       variant="secondary"
     >
       {state.isSaving ? (
@@ -869,7 +869,7 @@ function SaveButton({
         <div className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" />
       )}
     </Button>
-  );
+  )
 }
 
 // Download Button Component
@@ -877,8 +877,8 @@ function DownloadButton({
   state,
   handleDownload,
 }: {
-  state: ReturnType<typeof useWorkflowState>;
-  handleDownload: () => Promise<void>;
+  state: ReturnType<typeof useWorkflowState>
+  handleDownload: () => Promise<void>
 }) {
   return (
     <Button
@@ -893,8 +893,8 @@ function DownloadButton({
       size="icon"
       title={
         state.isDownloading
-          ? "Preparing download..."
-          : "Download workflow files"
+          ? 'Preparing download...'
+          : 'Download workflow files'
       }
       variant="secondary"
     >
@@ -904,7 +904,7 @@ function DownloadButton({
         <Download className="size-4" />
       )}
     </Button>
-  );
+  )
 }
 
 // Run Button Group Component
@@ -912,8 +912,8 @@ function RunButtonGroup({
   state,
   actions,
 }: {
-  state: ReturnType<typeof useWorkflowState>;
-  actions: ReturnType<typeof useWorkflowActions>;
+  state: ReturnType<typeof useWorkflowState>
+  actions: ReturnType<typeof useWorkflowActions>
 }) {
   return (
     <Button
@@ -932,7 +932,7 @@ function RunButtonGroup({
         <Play className="size-4" />
       )}
     </Button>
-  );
+  )
 }
 
 // Workflow Menu Component
@@ -941,9 +941,9 @@ function WorkflowMenuComponent({
   state,
   actions,
 }: {
-  workflowId?: string;
-  state: ReturnType<typeof useWorkflowState>;
-  actions: ReturnType<typeof useWorkflowActions>;
+  workflowId?: string
+  state: ReturnType<typeof useWorkflowState>
+  actions: ReturnType<typeof useWorkflowActions>
 }) {
   return (
     <div className="flex h-9 items-center overflow-hidden rounded-md border bg-secondary text-secondary-foreground">
@@ -968,7 +968,7 @@ function WorkflowMenuComponent({
             className="flex items-center justify-between"
           >
             <a href="/">
-              New Workflow{" "}
+              New Workflow{' '}
               {!workflowId && <Check className="size-4 shrink-0" />}
             </a>
           </DropdownMenuItem>
@@ -977,7 +977,7 @@ function WorkflowMenuComponent({
             <DropdownMenuItem disabled>No workflows found</DropdownMenuItem>
           ) : (
             state.allWorkflows
-              .filter((w) => w.name !== "__current__")
+              .filter((w) => w.name !== '__current__')
               .map((workflow) => (
                 <DropdownMenuItem
                   className="flex items-center justify-between"
@@ -994,7 +994,7 @@ function WorkflowMenuComponent({
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  );
+  )
 }
 
 // Workflow Dialogs Component
@@ -1002,8 +1002,8 @@ function WorkflowDialogsComponent({
   state,
   actions,
 }: {
-  state: ReturnType<typeof useWorkflowState>;
-  actions: ReturnType<typeof useWorkflowActions>;
+  state: ReturnType<typeof useWorkflowState>
+  actions: ReturnType<typeof useWorkflowActions>
 }) {
   return (
     <>
@@ -1046,8 +1046,8 @@ function WorkflowDialogsComponent({
           </DialogHeader>
           <form
             onSubmit={(e) => {
-              e.preventDefault();
-              actions.handleRenameWorkflow();
+              e.preventDefault()
+              actions.handleRenameWorkflow()
             }}
           >
             <div className="space-y-2 py-4">
@@ -1159,12 +1159,12 @@ function WorkflowDialogsComponent({
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
+  )
 }
 
 export const WorkflowToolbar = ({ workflowId }: WorkflowToolbarProps) => {
-  const state = useWorkflowState();
-  const actions = useWorkflowActions(state);
+  const state = useWorkflowState()
+  const actions = useWorkflowActions(state)
 
   return (
     <>
@@ -1201,5 +1201,5 @@ export const WorkflowToolbar = ({ workflowId }: WorkflowToolbarProps) => {
 
       <WorkflowDialogsComponent actions={actions} state={state} />
     </>
-  );
-};
+  )
+}

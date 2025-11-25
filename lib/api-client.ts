@@ -3,32 +3,32 @@
  * Replaces server actions with API endpoints
  */
 
-import type { WorkflowEdge, WorkflowNode } from "./workflow-store";
+import type { WorkflowEdge, WorkflowNode } from './workflow-store'
 
 // Workflow data types
 export type WorkflowData = {
-  id?: string;
-  name?: string;
-  description?: string;
-  nodes: WorkflowNode[];
-  edges: WorkflowEdge[];
-};
+  id?: string
+  name?: string
+  description?: string
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
+}
 
 export type SavedWorkflow = WorkflowData & {
-  id: string;
-  name: string;
-  createdAt: string;
-  updatedAt: string;
-};
+  id: string
+  name: string
+  createdAt: string
+  updatedAt: string
+}
 
 // API error class
 export class ApiError extends Error {
-  status: number;
+  status: number
 
   constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-    this.name = "ApiError";
+    super(message)
+    this.status = status
+    this.name = 'ApiError'
   }
 }
 
@@ -37,128 +37,128 @@ async function apiCall<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const response = await fetch(endpoint, {
     ...options,
     headers: {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
       ...options?.headers,
     },
-  });
+  })
 
   if (!response.ok) {
     const error = await response
       .json()
-      .catch(() => ({ error: "Unknown error" }));
-    throw new ApiError(response.status, error.error || "Request failed");
+      .catch(() => ({ error: 'Unknown error' }))
+    throw new ApiError(response.status, error.error || 'Request failed')
   }
 
-  return response.json();
+  return response.json()
 }
 
 // AI API
 
 type StreamMessage = {
-  type: "operation" | "complete" | "error";
+  type: 'operation' | 'complete' | 'error'
   operation?: {
     op:
-      | "setName"
-      | "setDescription"
-      | "addNode"
-      | "addEdge"
-      | "removeNode"
-      | "removeEdge"
-      | "updateNode";
-    name?: string;
-    description?: string;
-    node?: unknown;
-    edge?: unknown;
-    nodeId?: string;
-    edgeId?: string;
+      | 'setName'
+      | 'setDescription'
+      | 'addNode'
+      | 'addEdge'
+      | 'removeNode'
+      | 'removeEdge'
+      | 'updateNode'
+    name?: string
+    description?: string
+    node?: unknown
+    edge?: unknown
+    nodeId?: string
+    edgeId?: string
     updates?: {
-      position?: { x: number; y: number };
-      data?: unknown;
-    };
-  };
-  error?: string;
-};
+      position?: { x: number; y: number }
+      data?: unknown
+    }
+  }
+  error?: string
+}
 
 type StreamState = {
-  buffer: string;
-  currentData: WorkflowData;
-};
+  buffer: string
+  currentData: WorkflowData
+}
 
 type OperationHandler = (
-  op: StreamMessage["operation"],
-  state: StreamState
-) => void;
+  op: StreamMessage['operation'],
+  state: StreamState,
+) => void
 
 function handleSetName(
-  op: StreamMessage["operation"],
-  state: StreamState
+  op: StreamMessage['operation'],
+  state: StreamState,
 ): void {
   if (op?.name) {
-    state.currentData.name = op.name;
+    state.currentData.name = op.name
   }
 }
 
 function handleSetDescription(
-  op: StreamMessage["operation"],
-  state: StreamState
+  op: StreamMessage['operation'],
+  state: StreamState,
 ): void {
   if (op?.description) {
-    state.currentData.description = op.description;
+    state.currentData.description = op.description
   }
 }
 
 function handleAddNode(
-  op: StreamMessage["operation"],
-  state: StreamState
+  op: StreamMessage['operation'],
+  state: StreamState,
 ): void {
   if (op?.node) {
     state.currentData.nodes = [
       ...state.currentData.nodes,
       op.node as WorkflowNode,
-    ];
+    ]
   }
 }
 
 function handleAddEdge(
-  op: StreamMessage["operation"],
-  state: StreamState
+  op: StreamMessage['operation'],
+  state: StreamState,
 ): void {
   if (op?.edge) {
     state.currentData.edges = [
       ...state.currentData.edges,
       op.edge as WorkflowEdge,
-    ];
+    ]
   }
 }
 
 function handleRemoveNode(
-  op: StreamMessage["operation"],
-  state: StreamState
+  op: StreamMessage['operation'],
+  state: StreamState,
 ): void {
   if (op?.nodeId) {
     state.currentData.nodes = state.currentData.nodes.filter(
-      (n) => n.id !== op.nodeId
-    );
+      (n) => n.id !== op.nodeId,
+    )
     state.currentData.edges = state.currentData.edges.filter(
-      (e) => e.source !== op.nodeId && e.target !== op.nodeId
-    );
+      (e) => e.source !== op.nodeId && e.target !== op.nodeId,
+    )
   }
 }
 
 function handleRemoveEdge(
-  op: StreamMessage["operation"],
-  state: StreamState
+  op: StreamMessage['operation'],
+  state: StreamState,
 ): void {
   if (op?.edgeId) {
     state.currentData.edges = state.currentData.edges.filter(
-      (e) => e.id !== op.edgeId
-    );
+      (e) => e.id !== op.edgeId,
+    )
   }
 }
 
 function handleUpdateNode(
-  op: StreamMessage["operation"],
-  state: StreamState
+  op: StreamMessage['operation'],
+  state: StreamState,
 ): void {
   if (op?.nodeId && op.updates) {
     state.currentData.nodes = state.currentData.nodes.map((n) => {
@@ -169,10 +169,10 @@ function handleUpdateNode(
           ...(op.updates?.data
             ? { data: { ...n.data, ...op.updates.data } }
             : {}),
-        };
+        }
       }
-      return n;
-    });
+      return n
+    })
   }
 }
 
@@ -184,43 +184,43 @@ const operationHandlers: Record<string, OperationHandler> = {
   removeNode: handleRemoveNode,
   removeEdge: handleRemoveEdge,
   updateNode: handleUpdateNode,
-};
+}
 
 function applyOperation(
-  op: StreamMessage["operation"],
-  state: StreamState
+  op: StreamMessage['operation'],
+  state: StreamState,
 ): void {
   if (!op?.op) {
-    return;
+    return
   }
 
-  const handler = operationHandlers[op.op];
+  const handler = operationHandlers[op.op]
   if (handler) {
-    handler(op, state);
+    handler(op, state)
   }
 }
 
 function processStreamLine(
   line: string,
   onUpdate: (data: WorkflowData) => void,
-  state: StreamState
+  state: StreamState,
 ): void {
   if (!line.trim()) {
-    return;
+    return
   }
 
   try {
-    const message = JSON.parse(line) as StreamMessage;
+    const message = JSON.parse(line) as StreamMessage
 
-    if (message.type === "operation" && message.operation) {
-      applyOperation(message.operation, state);
-      onUpdate({ ...state.currentData });
-    } else if (message.type === "error") {
-      console.error("[API Client] Error:", message.error);
-      throw new Error(message.error);
+    if (message.type === 'operation' && message.operation) {
+      applyOperation(message.operation, state)
+      onUpdate({ ...state.currentData })
+    } else if (message.type === 'error') {
+      console.error('[API Client] Error:', message.error)
+      throw new Error(message.error)
     }
   } catch (error) {
-    console.error("[API Client] Failed to parse JSONL line:", error);
+    console.error('[API Client] Failed to parse JSONL line:', error)
   }
 }
 
@@ -228,16 +228,16 @@ function processStreamChunk(
   value: Uint8Array,
   decoder: TextDecoder,
   onUpdate: (data: WorkflowData) => void,
-  state: StreamState
+  state: StreamState,
 ): void {
-  state.buffer += decoder.decode(value, { stream: true });
+  state.buffer += decoder.decode(value, { stream: true })
 
   // Process complete JSONL lines
-  const lines = state.buffer.split("\n");
-  state.buffer = lines.pop() || "";
+  const lines = state.buffer.split('\n')
+  state.buffer = lines.pop() || ''
 
   for (const line of lines) {
-    processStreamLine(line, onUpdate, state);
+    processStreamLine(line, onUpdate, state)
   }
 }
 
@@ -245,44 +245,44 @@ export const aiApi = {
   generate: (
     prompt: string,
     existingWorkflow?: {
-      nodes: WorkflowNode[];
-      edges: WorkflowEdge[];
-      name?: string;
-    }
+      nodes: WorkflowNode[]
+      edges: WorkflowEdge[]
+      name?: string
+    },
   ) =>
-    apiCall<WorkflowData>("/api/ai/generate", {
-      method: "POST",
+    apiCall<WorkflowData>('/api/ai/generate', {
+      method: 'POST',
       body: JSON.stringify({ prompt, existingWorkflow }),
     }),
   generateStream: async (
     prompt: string,
     onUpdate: (data: WorkflowData) => void,
     existingWorkflow?: {
-      nodes: WorkflowNode[];
-      edges: WorkflowEdge[];
-      name?: string;
-    }
+      nodes: WorkflowNode[]
+      edges: WorkflowEdge[]
+      name?: string
+    },
   ): Promise<WorkflowData> => {
-    const response = await fetch("/api/ai/generate", {
-      method: "POST",
+    const response = await fetch('/api/ai/generate', {
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({ prompt, existingWorkflow }),
-    });
+    })
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      throw new Error(`HTTP error! status: ${response.status}`)
     }
 
     if (!response.body) {
-      throw new Error("No response body");
+      throw new Error('No response body')
     }
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
     const state: StreamState = {
-      buffer: "",
+      buffer: '',
       currentData: existingWorkflow
         ? {
             nodes: existingWorkflow.nodes || [],
@@ -290,59 +290,59 @@ export const aiApi = {
             name: existingWorkflow.name,
           }
         : { nodes: [], edges: [] },
-    };
+    }
 
     try {
       while (true) {
-        const { done, value } = await reader.read();
+        const { done, value } = await reader.read()
 
         if (done) {
-          break;
+          break
         }
 
-        processStreamChunk(value, decoder, onUpdate, state);
+        processStreamChunk(value, decoder, onUpdate, state)
       }
 
-      return state.currentData;
+      return state.currentData
     } finally {
-      reader.releaseLock();
+      reader.releaseLock()
     }
   },
-};
+}
 
 // Integration types
 export type IntegrationType =
-  | "resend"
-  | "linear"
-  | "slack"
-  | "database"
-  | "ai-gateway";
+  | 'resend'
+  | 'linear'
+  | 'slack'
+  | 'database'
+  | 'ai-gateway'
 
 export type IntegrationConfig = {
-  apiKey?: string;
-  fromEmail?: string;
-  teamId?: string;
-  url?: string;
-  openaiApiKey?: string;
-};
+  apiKey?: string
+  fromEmail?: string
+  teamId?: string
+  url?: string
+  openaiApiKey?: string
+}
 
 export type Integration = {
-  id: string;
-  name: string;
-  type: IntegrationType;
-  createdAt: string;
-  updatedAt: string;
-};
+  id: string
+  name: string
+  type: IntegrationType
+  createdAt: string
+  updatedAt: string
+}
 
 export type IntegrationWithConfig = Integration & {
-  config: IntegrationConfig;
-};
+  config: IntegrationConfig
+}
 
 // Integration API
 export const integrationApi = {
   // List all integrations
   getAll: (type?: IntegrationType) =>
-    apiCall<Integration[]>(`/api/integrations${type ? `?type=${type}` : ""}`),
+    apiCall<Integration[]>(`/api/integrations${type ? `?type=${type}` : ''}`),
 
   // Get single integration with config
   get: (id: string) =>
@@ -350,137 +350,137 @@ export const integrationApi = {
 
   // Create integration
   create: (data: {
-    name: string;
-    type: IntegrationType;
-    config: IntegrationConfig;
+    name: string
+    type: IntegrationType
+    config: IntegrationConfig
   }) =>
-    apiCall<Integration>("/api/integrations", {
-      method: "POST",
+    apiCall<Integration>('/api/integrations', {
+      method: 'POST',
       body: JSON.stringify(data),
     }),
 
   // Update integration
   update: (id: string, data: { name?: string; config?: IntegrationConfig }) =>
     apiCall<IntegrationWithConfig>(`/api/integrations/${id}`, {
-      method: "PUT",
+      method: 'PUT',
       body: JSON.stringify(data),
     }),
 
   // Delete integration
   delete: (id: string) =>
     apiCall<{ success: boolean }>(`/api/integrations/${id}`, {
-      method: "DELETE",
+      method: 'DELETE',
     }),
 
   // Test connection
   testConnection: (integrationId: string) =>
-    apiCall<{ status: "success" | "error"; message: string }>(
+    apiCall<{ status: 'success' | 'error'; message: string }>(
       `/api/integrations/${integrationId}/test`,
       {
-        method: "POST",
-      }
+        method: 'POST',
+      },
     ),
-};
+}
 
 // User API
 export const userApi = {
   get: () =>
     apiCall<{
-      id: string;
-      name: string | null;
-      email: string;
-      image: string | null;
-      isAnonymous: boolean | null;
-    }>("/api/user"),
+      id: string
+      name: string | null
+      email: string
+      image: string | null
+      isAnonymous: boolean | null
+    }>('/api/user'),
 
   update: (data: { name?: string; email?: string }) =>
-    apiCall<{ success: boolean }>("/api/user", {
-      method: "PATCH",
+    apiCall<{ success: boolean }>('/api/user', {
+      method: 'PATCH',
       body: JSON.stringify(data),
     }),
-};
+}
 
 // Workflow API
 export const workflowApi = {
   // Get all workflows
-  getAll: () => apiCall<SavedWorkflow[]>("/api/workflows"),
+  getAll: () => apiCall<SavedWorkflow[]>('/api/workflows'),
 
   // Get a specific workflow
   getById: (id: string) => apiCall<SavedWorkflow>(`/api/workflows/${id}`),
 
   // Create a new workflow
-  create: (workflow: Omit<WorkflowData, "id">) =>
-    apiCall<SavedWorkflow>("/api/workflows/create", {
-      method: "POST",
+  create: (workflow: Omit<WorkflowData, 'id'>) =>
+    apiCall<SavedWorkflow>('/api/workflows/create', {
+      method: 'POST',
       body: JSON.stringify(workflow),
     }),
 
   // Update a workflow
   update: (id: string, workflow: Partial<WorkflowData>) =>
     apiCall<SavedWorkflow>(`/api/workflows/${id}`, {
-      method: "PATCH",
+      method: 'PATCH',
       body: JSON.stringify(workflow),
     }),
 
   // Delete a workflow
   delete: (id: string) =>
     apiCall<{ success: boolean }>(`/api/workflows/${id}`, {
-      method: "DELETE",
+      method: 'DELETE',
     }),
 
   // Get current workflow state
-  getCurrent: () => apiCall<WorkflowData>("/api/workflows/current"),
+  getCurrent: () => apiCall<WorkflowData>('/api/workflows/current'),
 
   // Save current workflow state
   saveCurrent: (nodes: WorkflowNode[], edges: WorkflowEdge[]) =>
-    apiCall<WorkflowData>("/api/workflows/current", {
-      method: "POST",
+    apiCall<WorkflowData>('/api/workflows/current', {
+      method: 'POST',
       body: JSON.stringify({ nodes, edges }),
     }),
 
   // Execute workflow
   execute: (id: string, input: Record<string, unknown> = {}) =>
     apiCall<{
-      executionId: string;
-      status: string;
-      output?: unknown;
-      error?: string;
-      duration?: number;
+      executionId: string
+      status: string
+      output?: unknown
+      error?: string
+      duration?: number
     }>(`/api/workflow/${id}/execute`, {
-      method: "POST",
+      method: 'POST',
       body: JSON.stringify({ input }),
     }),
 
   // Trigger workflow via webhook
   triggerWebhook: (id: string, input: Record<string, unknown> = {}) =>
     apiCall<{
-      executionId: string;
-      status: string;
+      executionId: string
+      status: string
     }>(`/api/workflows/${id}/webhook`, {
-      method: "POST",
+      method: 'POST',
       body: JSON.stringify(input),
     }),
 
   // Get workflow code
   getCode: (id: string) =>
     apiCall<{ code: string; workflowName: string }>(
-      `/api/workflows/${id}/code`
+      `/api/workflows/${id}/code`,
     ),
 
   // Get executions
   getExecutions: (id: string) =>
     apiCall<
       Array<{
-        id: string;
-        workflowId: string;
-        userId: string;
-        status: string;
-        input: unknown;
-        output: unknown;
-        error: string | null;
-        startedAt: Date;
-        completedAt: Date | null;
-        duration: string | null;
+        id: string
+        workflowId: string
+        userId: string
+        status: string
+        input: unknown
+        output: unknown
+        error: string | null
+        startedAt: Date
+        completedAt: Date | null
+        duration: string | null
       }>
     >(`/api/workflows/${id}/executions`),
 
@@ -489,109 +489,109 @@ export const workflowApi = {
     apiCall<{ success: boolean; deletedCount: number }>(
       `/api/workflows/${id}/executions`,
       {
-        method: "DELETE",
-      }
+        method: 'DELETE',
+      },
     ),
 
   // Get execution logs
   getExecutionLogs: (executionId: string) =>
     apiCall<{
       execution: {
-        id: string;
-        workflowId: string;
-        userId: string;
-        status: string;
-        input: unknown;
-        output: unknown;
-        error: string | null;
-        startedAt: Date;
-        completedAt: Date | null;
-        duration: string | null;
+        id: string
+        workflowId: string
+        userId: string
+        status: string
+        input: unknown
+        output: unknown
+        error: string | null
+        startedAt: Date
+        completedAt: Date | null
+        duration: string | null
         workflow: {
-          id: string;
-          name: string;
-          nodes: unknown;
-          edges: unknown;
-        };
-      };
+          id: string
+          name: string
+          nodes: unknown
+          edges: unknown
+        }
+      }
       logs: Array<{
-        id: string;
-        executionId: string;
-        nodeId: string;
-        nodeName: string;
-        nodeType: string;
-        status: "pending" | "running" | "success" | "error";
-        input: unknown;
-        output: unknown;
-        error: string | null;
-        startedAt: Date;
-        completedAt: Date | null;
-        duration: string | null;
-      }>;
+        id: string
+        executionId: string
+        nodeId: string
+        nodeName: string
+        nodeType: string
+        status: 'pending' | 'running' | 'success' | 'error'
+        input: unknown
+        output: unknown
+        error: string | null
+        startedAt: Date
+        completedAt: Date | null
+        duration: string | null
+      }>
     }>(`/api/workflows/executions/${executionId}/logs`),
 
   // Get execution status
   getExecutionStatus: (executionId: string) =>
     apiCall<{
-      status: string;
+      status: string
       nodeStatuses: Array<{
-        nodeId: string;
-        status: "pending" | "running" | "success" | "error";
-      }>;
+        nodeId: string
+        status: 'pending' | 'running' | 'success' | 'error'
+      }>
     }>(`/api/workflows/executions/${executionId}/status`),
 
   // Download workflow
   download: (id: string) =>
     apiCall<{
-      success: boolean;
-      files?: Record<string, string>;
-      error?: string;
+      success: boolean
+      files?: Record<string, string>
+      error?: string
     }>(`/api/workflows/${id}/download`),
 
   // Auto-save with debouncing (kept for backwards compatibility)
   autoSaveCurrent: (() => {
-    let autosaveTimeout: NodeJS.Timeout | null = null;
-    const AUTOSAVE_DELAY = 2000;
+    let autosaveTimeout: NodeJS.Timeout | null = null
+    const AUTOSAVE_DELAY = 2000
 
     return (nodes: WorkflowNode[], edges: WorkflowEdge[]): void => {
       if (autosaveTimeout) {
-        clearTimeout(autosaveTimeout);
+        clearTimeout(autosaveTimeout)
       }
 
       autosaveTimeout = setTimeout(() => {
         workflowApi.saveCurrent(nodes, edges).catch((error) => {
-          console.error("Auto-save failed:", error);
-        });
-      }, AUTOSAVE_DELAY);
-    };
+          console.error('Auto-save failed:', error)
+        })
+      }, AUTOSAVE_DELAY)
+    }
   })(),
 
   // Auto-save specific workflow with debouncing
   autoSaveWorkflow: (() => {
-    let autosaveTimeout: NodeJS.Timeout | null = null;
-    const AUTOSAVE_DELAY = 2000;
+    let autosaveTimeout: NodeJS.Timeout | null = null
+    const AUTOSAVE_DELAY = 2000
 
     return (
       id: string,
       data: Partial<WorkflowData>,
-      debounce = true
+      debounce = true,
     ): Promise<SavedWorkflow> | undefined => {
       if (!debounce) {
-        return workflowApi.update(id, data);
+        return workflowApi.update(id, data)
       }
 
       if (autosaveTimeout) {
-        clearTimeout(autosaveTimeout);
+        clearTimeout(autosaveTimeout)
       }
 
       autosaveTimeout = setTimeout(() => {
         workflowApi.update(id, data).catch((error) => {
-          console.error("Auto-save failed:", error);
-        });
-      }, AUTOSAVE_DELAY);
-    };
+          console.error('Auto-save failed:', error)
+        })
+      }, AUTOSAVE_DELAY)
+    }
   })(),
-};
+}
 
 // Export all APIs as a single object
 export const api = {
@@ -599,4 +599,4 @@ export const api = {
   integration: integrationApi,
   user: userApi,
   workflow: workflowApi,
-};
+}

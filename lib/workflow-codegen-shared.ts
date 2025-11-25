@@ -1,97 +1,97 @@
-import type { WorkflowEdge, WorkflowNode } from "./workflow-store";
+import type { WorkflowEdge, WorkflowNode } from './workflow-store'
 
 // Regex patterns at top level for performance
-export const TEMPLATE_PATTERN = /\{\{([^}]+)\}\}/g;
-export const WHITESPACE_PATTERN = /\s+/;
-export const NON_ALPHANUMERIC_PATTERN = /[^a-zA-Z0-9]/g;
-export const ARRAY_INDEX_PATTERN = /^([^[]+)\[(\d+)\]$/;
-export const VALID_IDENTIFIER_PATTERN = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
-export const NUMBER_START_PATTERN = /^[0-9]/;
+export const TEMPLATE_PATTERN = /\{\{([^}]+)\}\}/g
+export const WHITESPACE_PATTERN = /\s+/
+export const NON_ALPHANUMERIC_PATTERN = /[^a-zA-Z0-9]/g
+export const ARRAY_INDEX_PATTERN = /^([^[]+)\[(\d+)\]$/
+export const VALID_IDENTIFIER_PATTERN = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/
+export const NUMBER_START_PATTERN = /^[0-9]/
 
 /**
  * Helper to find all node references in templates
  */
 export function findNodeReferences(template: string): Set<string> {
-  const refs = new Set<string>();
-  if (!template || typeof template !== "string") {
-    return refs;
+  const refs = new Set<string>()
+  if (!template || typeof template !== 'string') {
+    return refs
   }
 
-  let match: RegExpExecArray | null;
+  let match: RegExpExecArray | null
   // biome-ignore lint/suspicious/noAssignInExpressions: pattern.exec() is the standard way to iterate regex matches
   while ((match = TEMPLATE_PATTERN.exec(template)) !== null) {
-    const expression = match[1].trim();
+    const expression = match[1].trim()
 
     // Handle @nodeId:DisplayName.field format
-    if (expression.startsWith("@")) {
-      const withoutAt = expression.substring(1);
-      const colonIndex = withoutAt.indexOf(":");
+    if (expression.startsWith('@')) {
+      const withoutAt = expression.substring(1)
+      const colonIndex = withoutAt.indexOf(':')
       if (colonIndex !== -1) {
-        const nodeId = withoutAt.substring(0, colonIndex);
-        refs.add(nodeId);
+        const nodeId = withoutAt.substring(0, colonIndex)
+        refs.add(nodeId)
       }
     }
     // Handle $nodeId.field format
-    else if (expression.startsWith("$")) {
-      const withoutDollar = expression.substring(1);
-      const parts = withoutDollar.split(".");
+    else if (expression.startsWith('$')) {
+      const withoutDollar = expression.substring(1)
+      const parts = withoutDollar.split('.')
       if (parts.length > 0) {
-        refs.add(parts[0]);
+        refs.add(parts[0])
       }
     }
   }
 
-  return refs;
+  return refs
 }
 
 /**
  * Helper to extract node references from a config value
  */
 export function extractRefsFromConfigValue(value: unknown): Set<string> {
-  const refs = new Set<string>();
-  if (typeof value === "string") {
-    const foundRefs = findNodeReferences(value);
+  const refs = new Set<string>()
+  if (typeof value === 'string') {
+    const foundRefs = findNodeReferences(value)
     for (const ref of foundRefs) {
-      refs.add(ref);
+      refs.add(ref)
     }
   }
-  return refs;
+  return refs
 }
 
 /**
  * Helper to analyze which node outputs are used
  */
 export function analyzeNodeUsage(nodes: WorkflowNode[]): Set<string> {
-  const usedNodes = new Set<string>();
+  const usedNodes = new Set<string>()
 
   for (const node of nodes) {
-    if (node.data.type !== "action") {
-      continue;
+    if (node.data.type !== 'action') {
+      continue
     }
 
-    const config = node.data.config || {};
+    const config = node.data.config || {}
     for (const value of Object.values(config)) {
-      const refs = extractRefsFromConfigValue(value);
+      const refs = extractRefsFromConfigValue(value)
       for (const ref of refs) {
-        usedNodes.add(ref);
+        usedNodes.add(ref)
       }
     }
   }
 
-  return usedNodes;
+  return usedNodes
 }
 
 /**
  * Build a map of node connections
  */
 export function buildEdgeMap(edges: WorkflowEdge[]): Map<string, string[]> {
-  const edgesBySource = new Map<string, string[]>();
+  const edgesBySource = new Map<string, string[]>()
   for (const edge of edges) {
-    const targets = edgesBySource.get(edge.source) || [];
-    targets.push(edge.target);
-    edgesBySource.set(edge.source, targets);
+    const targets = edgesBySource.get(edge.source) || []
+    targets.push(edge.target)
+    edgesBySource.set(edge.source, targets)
   }
-  return edgesBySource;
+  return edgesBySource
 }
 
 /**
@@ -99,12 +99,12 @@ export function buildEdgeMap(edges: WorkflowEdge[]): Map<string, string[]> {
  */
 export function findTriggerNodes(
   nodes: WorkflowNode[],
-  edges: WorkflowEdge[]
+  edges: WorkflowEdge[],
 ): WorkflowNode[] {
-  const nodesWithIncoming = new Set(edges.map((e) => e.target));
+  const nodesWithIncoming = new Set(edges.map((e) => e.target))
   return nodes.filter(
-    (node) => node.data.type === "trigger" && !nodesWithIncoming.has(node.id)
-  );
+    (node) => node.data.type === 'trigger' && !nodesWithIncoming.has(node.id),
+  )
 }
 
 /**
@@ -112,15 +112,15 @@ export function findTriggerNodes(
  */
 export function buildAccessPath(fieldPath: string): string {
   return fieldPath
-    .split(".")
+    .split('.')
     .map((part: string) => {
-      const arrayMatch = ARRAY_INDEX_PATTERN.exec(part);
+      const arrayMatch = ARRAY_INDEX_PATTERN.exec(part)
       if (arrayMatch) {
-        return `.${arrayMatch[1]}[${arrayMatch[2]}]`;
+        return `.${arrayMatch[1]}[${arrayMatch[2]}]`
       }
-      return `.${part}`;
+      return `.${part}`
     })
-    .join("");
+    .join('')
 }
 
 /**
@@ -128,26 +128,26 @@ export function buildAccessPath(fieldPath: string): string {
  */
 export function toFriendlyVarName(label: string, actionType?: string): string {
   // Use label if available, otherwise fall back to action type
-  const baseName = label || actionType || "result";
+  const baseName = label || actionType || 'result'
 
   // Convert to camelCase: "Generate Friendly Greeting Email" -> "generateFriendlyGreetingEmail"
   const camelCase = baseName
     .split(WHITESPACE_PATTERN)
     .map((word, index) => {
-      const cleaned = word.replace(NON_ALPHANUMERIC_PATTERN, "");
+      const cleaned = word.replace(NON_ALPHANUMERIC_PATTERN, '')
       if (!cleaned) {
-        return "";
+        return ''
       }
       if (index === 0) {
-        return cleaned.toLowerCase();
+        return cleaned.toLowerCase()
       }
-      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
+      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase()
     })
     .filter((word) => word.length > 0)
-    .join("");
+    .join('')
 
   // Add "Result" suffix
-  return `${camelCase}Result`;
+  return `${camelCase}Result`
 }
 
 /**
@@ -156,8 +156,8 @@ export function toFriendlyVarName(label: string, actionType?: string): string {
 export function removeInvisibleChars(str: string): string {
   // Replace non-breaking space (U+00a0) and other invisible spaces with regular space
   return str
-    .replace(/\u00a0/g, " ") // Non-breaking space
-    .replace(/[\u2000-\u200B\u2028\u2029]/g, " "); // Various invisible space characters
+    .replace(/\u00a0/g, ' ') // Non-breaking space
+    .replace(/[\u2000-\u200B\u2028\u2029]/g, ' ') // Various invisible space characters
 }
 
 /**
@@ -166,11 +166,11 @@ export function removeInvisibleChars(str: string): string {
  */
 export function escapeForTemplateLiteral(str: string): string {
   if (!str) {
-    return "";
+    return ''
   }
   return str
-    .replace(/\\/g, "\\\\") // Escape backslashes first
-    .replace(/`/g, "\\`"); // Escape backticks
+    .replace(/\\/g, '\\\\') // Escape backslashes first
+    .replace(/`/g, '\\`') // Escape backticks
 }
 
 /**
@@ -178,9 +178,9 @@ export function escapeForTemplateLiteral(str: string): string {
  */
 export function sanitizeFunctionName(name: string): string {
   return name
-    .replace(/[^a-zA-Z0-9]/g, "_")
-    .replace(NUMBER_START_PATTERN, "_$&")
-    .replace(/_+/g, "_");
+    .replace(/[^a-zA-Z0-9]/g, '_')
+    .replace(NUMBER_START_PATTERN, '_$&')
+    .replace(/_+/g, '_')
 }
 
 /**
@@ -194,37 +194,37 @@ export function sanitizeStepName(name: string): string {
     .filter((word) => word.length > 0) // Remove empty strings
     .map((word, index) => {
       // Remove non-alphanumeric characters
-      const cleaned = word.replace(/[^a-zA-Z0-9]/g, "");
+      const cleaned = word.replace(/[^a-zA-Z0-9]/g, '')
       if (!cleaned) {
-        return "";
+        return ''
       }
 
       // Capitalize first letter of each word except the first
       if (index === 0) {
-        return cleaned.toLowerCase();
+        return cleaned.toLowerCase()
       }
-      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
+      return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase()
     })
     .filter((word) => word.length > 0) // Remove empty results
-    .join("");
+    .join('')
 
   // Ensure we have a valid identifier
   if (!result || result.length === 0) {
-    return "unnamedStep";
+    return 'unnamedStep'
   }
 
   // Prefix with underscore if starts with number
-  const sanitized = result.replace(NUMBER_START_PATTERN, "_$&");
+  const sanitized = result.replace(NUMBER_START_PATTERN, '_$&')
 
   // Add "Step" suffix to avoid conflicts with imports (e.g., generateText from 'ai')
-  return `${sanitized}Step`;
+  return `${sanitized}Step`
 }
 
 /**
  * Sanitize a variable name
  */
 export function sanitizeVarName(id: string): string {
-  return id.replace(/[^a-zA-Z0-9]/g, "_");
+  return id.replace(/[^a-zA-Z0-9]/g, '_')
 }
 
 /**
@@ -232,32 +232,32 @@ export function sanitizeVarName(id: string): string {
  */
 export function toTypeScriptLiteral(value: unknown): string {
   if (value === null) {
-    return "null";
+    return 'null'
   }
   if (value === undefined) {
-    return "undefined";
+    return 'undefined'
   }
-  if (typeof value === "string") {
-    return JSON.stringify(value);
+  if (typeof value === 'string') {
+    return JSON.stringify(value)
   }
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value);
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
   }
   if (Array.isArray(value)) {
-    const items = value.map((item) => toTypeScriptLiteral(item));
-    return `[${items.join(", ")}]`;
+    const items = value.map((item) => toTypeScriptLiteral(item))
+    return `[${items.join(', ')}]`
   }
-  if (typeof value === "object") {
+  if (typeof value === 'object') {
     const entries = Object.entries(value).map(([key, val]) => {
       // Use quoted key only if it's not a valid identifier
       const keyStr = VALID_IDENTIFIER_PATTERN.test(key)
         ? key
-        : JSON.stringify(key);
-      return `${keyStr}: ${toTypeScriptLiteral(val)}`;
-    });
-    return `{${entries.join(", ")}}`;
+        : JSON.stringify(key)
+      return `${keyStr}: ${toTypeScriptLiteral(val)}`
+    })
+    return `{${entries.join(', ')}}`
   }
-  return String(value);
+  return String(value)
 }
 
 /**
@@ -265,22 +265,22 @@ export function toTypeScriptLiteral(value: unknown): string {
  */
 export function processAiSchema(aiSchema: string | undefined): string | null {
   if (!aiSchema) {
-    return null;
+    return null
   }
 
   try {
-    const parsedSchema = JSON.parse(aiSchema);
+    const parsedSchema = JSON.parse(aiSchema)
     // Remove id field from each schema object
     const schemaWithoutIds = Array.isArray(parsedSchema)
       ? parsedSchema.map((field: Record<string, unknown>) => {
-          const { id: _id, ...rest } = field;
-          return rest;
+          const { id: _id, ...rest } = field
+          return rest
         })
-      : parsedSchema;
-    return toTypeScriptLiteral(schemaWithoutIds);
+      : parsedSchema
+    return toTypeScriptLiteral(schemaWithoutIds)
   } catch {
     // If schema is invalid JSON, skip it
-    return null;
+    return null
   }
 }
 
@@ -288,45 +288,45 @@ export function processAiSchema(aiSchema: string | undefined): string | null {
  * Helper to convert action type to step function name and import path
  */
 export function getStepInfo(actionType: string): {
-  functionName: string;
-  importPath: string;
+  functionName: string
+  importPath: string
 } {
   const stepMap: Record<string, { functionName: string; importPath: string }> =
     {
-      "Generate Text": {
-        functionName: "generateTextStep",
-        importPath: "./steps/generate-text-step",
+      'Generate Text': {
+        functionName: 'generateTextStep',
+        importPath: './steps/generate-text-step',
       },
-      "Send Email": {
-        functionName: "sendEmailStep",
-        importPath: "./steps/send-email-step",
+      'Send Email': {
+        functionName: 'sendEmailStep',
+        importPath: './steps/send-email-step',
       },
-      "Send Slack Message": {
-        functionName: "sendSlackMessageStep",
-        importPath: "./steps/send-slack-message-step",
+      'Send Slack Message': {
+        functionName: 'sendSlackMessageStep',
+        importPath: './steps/send-slack-message-step',
       },
-      "Create Ticket": {
-        functionName: "createTicketStep",
-        importPath: "./steps/create-ticket-step",
+      'Create Ticket': {
+        functionName: 'createTicketStep',
+        importPath: './steps/create-ticket-step',
       },
-      "Generate Image": {
-        functionName: "generateImageStep",
-        importPath: "./steps/generate-image-step",
+      'Generate Image': {
+        functionName: 'generateImageStep',
+        importPath: './steps/generate-image-step',
       },
-      "Database Query": {
-        functionName: "databaseQueryStep",
-        importPath: "./steps/database-query-step",
+      'Database Query': {
+        functionName: 'databaseQueryStep',
+        importPath: './steps/database-query-step',
       },
-      "HTTP Request": {
-        functionName: "httpRequestStep",
-        importPath: "./steps/http-request-step",
+      'HTTP Request': {
+        functionName: 'httpRequestStep',
+        importPath: './steps/http-request-step',
       },
-    };
+    }
 
   return (
     stepMap[actionType] || {
-      functionName: "unknownStep",
-      importPath: "./steps/unknown-step",
+      functionName: 'unknownStep',
+      importPath: './steps/unknown-step',
     }
-  );
+  )
 }

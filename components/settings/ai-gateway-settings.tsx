@@ -4,16 +4,16 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type AiGatewaySettingsProps = {
-  apiKey: string;
-  hasKey?: boolean;
-  onApiKeyChange: (key: string) => void;
-  showCard?: boolean;
-};
+  apiKey: string
+  hasKey?: boolean
+  onApiKeyChange: (key: string) => void
+  showCard?: boolean
+}
 
 export const AiGatewaySettings = ({
   apiKey,
@@ -32,13 +32,13 @@ export const AiGatewaySettings = ({
           id="aiGatewayApiKey"
           onChange={(e) => onApiKeyChange(e.target.value)}
           placeholder={
-            hasKey ? "API key is configured" : "Enter your AI Gateway API key"
+            hasKey ? 'API key is configured' : 'Enter your AI Gateway API key'
           }
           type="password"
           value={apiKey}
         />
         <p className="text-muted-foreground text-sm">
-          Get your API key from{" "}
+          Get your API key from{' '}
           <a
             className="text-primary underline"
             href="https://vercel.com/docs/ai-gateway/getting-started"
@@ -51,10 +51,10 @@ export const AiGatewaySettings = ({
         </p>
       </div>
     </div>
-  );
+  )
 
   if (!showCard) {
-    return content;
+    return content
   }
 
   return (
@@ -67,5 +67,5 @@ export const AiGatewaySettings = ({
       </CardHeader>
       <CardContent className="px-0">{content}</CardContent>
     </Card>
-  );
-};
+  )
+}

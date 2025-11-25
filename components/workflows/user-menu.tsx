@@ -1,13 +1,13 @@
-"use client";
+'use client'
 
-import { LogOut, Moon, Plug, Settings, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
-import { useState } from "react";
-import { AuthDialog } from "@/components/auth/dialog";
-import { SettingsDialog } from "@/components/settings";
-import { IntegrationsDialog } from "@/components/settings/integrations-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { LogOut, Moon, Plug, Settings, Sun } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import { useState } from 'react'
+import { AuthDialog } from '@/components/auth/dialog'
+import { SettingsDialog } from '@/components/settings'
+import { IntegrationsDialog } from '@/components/settings/integrations-dialog'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,40 +20,40 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { signOut, useSession } from "@/lib/auth-client";
+} from '@/components/ui/dropdown-menu'
+import { signOut, useSession } from '@/lib/auth-client'
 
 export const UserMenu = () => {
-  const { data: session } = useSession();
-  const { theme, setTheme } = useTheme();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [integrationsOpen, setIntegrationsOpen] = useState(false);
+  const { data: session } = useSession()
+  const { theme, setTheme } = useTheme()
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [integrationsOpen, setIntegrationsOpen] = useState(false)
 
   const handleLogout = async () => {
-    await signOut();
-  };
+    await signOut()
+  }
 
   const getUserInitials = () => {
     if (session?.user?.name) {
       return session.user.name
-        .split(" ")
+        .split(' ')
         .map((n) => n[0])
-        .join("")
+        .join('')
         .toUpperCase()
-        .slice(0, 2);
+        .slice(0, 2)
     }
     if (session?.user?.email) {
-      return session.user.email.slice(0, 2).toUpperCase();
+      return session.user.email.slice(0, 2).toUpperCase()
     }
-    return "U";
-  };
+    return 'U'
+  }
 
   // Check if user is anonymous
   // Better Auth anonymous plugin creates users with name "Anonymous" and temp- email
   const isAnonymous =
     !session?.user ||
-    session.user.name === "Anonymous" ||
-    session.user.email?.startsWith("temp-");
+    session.user.name === 'Anonymous' ||
+    session.user.email?.startsWith('temp-')
 
   // Show Sign In button if user is anonymous or not logged in
   if (isAnonymous) {
@@ -69,7 +69,7 @@ export const UserMenu = () => {
           </Button>
         </AuthDialog>
       </div>
-    );
+    )
   }
 
   return (
@@ -79,8 +79,8 @@ export const UserMenu = () => {
           <Button className="relative h-9 w-9 rounded-full" variant="ghost">
             <Avatar className="h-9 w-9">
               <AvatarImage
-                alt={session?.user?.name || ""}
-                src={session?.user?.image || ""}
+                alt={session?.user?.name || ''}
+                src={session?.user?.image || ''}
               />
               <AvatarFallback>{getUserInitials()}</AvatarFallback>
             </Avatar>
@@ -90,7 +90,7 @@ export const UserMenu = () => {
           <DropdownMenuLabel>
             <div className="flex flex-col space-y-1">
               <p className="font-medium text-sm leading-none">
-                {session?.user?.name || "User"}
+                {session?.user?.name || 'User'}
               </p>
               <p className="text-muted-foreground text-xs leading-none">
                 {session?.user?.email}
@@ -137,5 +137,5 @@ export const UserMenu = () => {
         />
       </DropdownMenu>
     </div>
-  );
-};
+  )
+}

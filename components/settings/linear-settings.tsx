@@ -4,16 +4,16 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type LinearSettingsProps = {
-  apiKey: string;
-  hasKey?: boolean;
-  onApiKeyChange: (key: string) => void;
-  showCard?: boolean;
-};
+  apiKey: string
+  hasKey?: boolean
+  onApiKeyChange: (key: string) => void
+  showCard?: boolean
+}
 
 export const LinearSettings = ({
   apiKey,
@@ -32,13 +32,13 @@ export const LinearSettings = ({
           id="linearApiKey"
           onChange={(e) => onApiKeyChange(e.target.value)}
           placeholder={
-            hasKey ? "API key is configured" : "Enter your Linear API key"
+            hasKey ? 'API key is configured' : 'Enter your Linear API key'
           }
           type="password"
           value={apiKey}
         />
         <p className="text-muted-foreground text-sm">
-          Get your API key from{" "}
+          Get your API key from{' '}
           <a
             className="text-primary underline"
             href="https://linear.app/settings/account/security/api-keys/new"
@@ -51,10 +51,10 @@ export const LinearSettings = ({
         </p>
       </div>
     </div>
-  );
+  )
 
   if (!showCard) {
-    return content;
+    return content
   }
 
   return (
@@ -68,5 +68,5 @@ export const LinearSettings = ({
       </CardHeader>
       <CardContent className="px-0">{content}</CardContent>
     </Card>
-  );
-};
+  )
+}

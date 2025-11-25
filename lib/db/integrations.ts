@@ -1,35 +1,35 @@
-import "server-only";
+import 'server-only'
 
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
-import { db } from "./index";
-import { integrations, type NewIntegration } from "./schema";
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import { and, eq } from 'drizzle-orm'
+import { db } from './index'
+import { integrations, type NewIntegration } from './schema'
 
 // Encryption configuration
-const ALGORITHM = "aes-256-gcm";
-const IV_LENGTH = 16;
-const ENCRYPTION_KEY_ENV = "INTEGRATION_ENCRYPTION_KEY";
+const ALGORITHM = 'aes-256-gcm'
+const IV_LENGTH = 16
+const ENCRYPTION_KEY_ENV = 'INTEGRATION_ENCRYPTION_KEY'
 
 /**
  * Get or generate encryption key from environment
  * Key should be a 32-byte hex string (64 characters)
  */
 function getEncryptionKey(): Buffer {
-  const keyHex = process.env[ENCRYPTION_KEY_ENV];
+  const keyHex = process.env[ENCRYPTION_KEY_ENV]
 
   if (!keyHex) {
     throw new Error(
-      `${ENCRYPTION_KEY_ENV} environment variable is required for encrypting integration credentials`
-    );
+      `${ENCRYPTION_KEY_ENV} environment variable is required for encrypting integration credentials`,
+    )
   }
 
   if (keyHex.length !== 64) {
     throw new Error(
-      `${ENCRYPTION_KEY_ENV} must be a 64-character hex string (32 bytes)`
-    );
+      `${ENCRYPTION_KEY_ENV} must be a 64-character hex string (32 bytes)`,
+    )
   }
 
-  return Buffer.from(keyHex, "hex");
+  return Buffer.from(keyHex, 'hex')
 }
 
 /**
@@ -37,48 +37,48 @@ function getEncryptionKey(): Buffer {
  * Returns a string in format: iv:authTag:encryptedData (all hex-encoded)
  */
 export function encrypt(plaintext: string): string {
-  const key = getEncryptionKey();
-  const iv = randomBytes(IV_LENGTH);
-  const cipher = createCipheriv(ALGORITHM, key, iv);
+  const key = getEncryptionKey()
+  const iv = randomBytes(IV_LENGTH)
+  const cipher = createCipheriv(ALGORITHM, key, iv)
 
-  let encrypted = cipher.update(plaintext, "utf8", "hex");
-  encrypted += cipher.final("hex");
+  let encrypted = cipher.update(plaintext, 'utf8', 'hex')
+  encrypted += cipher.final('hex')
 
-  const authTag = cipher.getAuthTag();
+  const authTag = cipher.getAuthTag()
 
   // Return format: iv:authTag:ciphertext (all hex)
-  return `${iv.toString("hex")}:${authTag.toString("hex")}:${encrypted}`;
+  return `${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted}`
 }
 
 /**
  * Decrypt encrypted data
  */
 export function decrypt(ciphertext: string): string {
-  const key = getEncryptionKey();
-  const parts = ciphertext.split(":");
+  const key = getEncryptionKey()
+  const parts = ciphertext.split(':')
 
   if (parts.length !== 3) {
-    throw new Error("Invalid encrypted data format");
+    throw new Error('Invalid encrypted data format')
   }
 
-  const iv = Buffer.from(parts[0], "hex");
-  const authTag = Buffer.from(parts[1], "hex");
-  const encrypted = parts[2];
+  const iv = Buffer.from(parts[0], 'hex')
+  const authTag = Buffer.from(parts[1], 'hex')
+  const encrypted = parts[2]
 
-  const decipher = createDecipheriv(ALGORITHM, key, iv);
-  decipher.setAuthTag(authTag);
+  const decipher = createDecipheriv(ALGORITHM, key, iv)
+  decipher.setAuthTag(authTag)
 
-  let decrypted = decipher.update(encrypted, "hex", "utf8");
-  decrypted += decipher.final("utf8");
+  let decrypted = decipher.update(encrypted, 'hex', 'utf8')
+  decrypted += decipher.final('utf8')
 
-  return decrypted;
+  return decrypted
 }
 
 /**
  * Encrypt integration config object
  */
 function encryptConfig(config: Record<string, unknown>): string {
-  return encrypt(JSON.stringify(config));
+  return encrypt(JSON.stringify(config))
 }
 
 /**
@@ -86,66 +86,66 @@ function encryptConfig(config: Record<string, unknown>): string {
  */
 function decryptConfig(encryptedConfig: string): Record<string, unknown> {
   try {
-    const decrypted = decrypt(encryptedConfig);
-    return JSON.parse(decrypted);
+    const decrypted = decrypt(encryptedConfig)
+    return JSON.parse(decrypted)
   } catch (error) {
-    console.error("Failed to decrypt integration config:", error);
-    return {};
+    console.error('Failed to decrypt integration config:', error)
+    return {}
   }
 }
 
 export type IntegrationType =
-  | "resend"
-  | "linear"
-  | "slack"
-  | "database"
-  | "ai-gateway";
+  | 'resend'
+  | 'linear'
+  | 'slack'
+  | 'database'
+  | 'ai-gateway'
 
 export type IntegrationConfig = {
   // Resend
-  apiKey?: string;
-  fromEmail?: string;
+  apiKey?: string
+  fromEmail?: string
   // Linear
-  teamId?: string;
+  teamId?: string
   // Slack (uses apiKey)
   // Database
-  url?: string;
+  url?: string
   // AI Gateway
-  openaiApiKey?: string;
-};
+  openaiApiKey?: string
+}
 
 export type DecryptedIntegration = {
-  id: string;
-  userId: string;
-  name: string;
-  type: IntegrationType;
-  config: IntegrationConfig;
-  createdAt: Date;
-  updatedAt: Date;
-};
+  id: string
+  userId: string
+  name: string
+  type: IntegrationType
+  config: IntegrationConfig
+  createdAt: Date
+  updatedAt: Date
+}
 
 /**
  * Get all integrations for a user, optionally filtered by type
  */
 export async function getIntegrations(
   userId: string,
-  type?: IntegrationType
+  type?: IntegrationType,
 ): Promise<DecryptedIntegration[]> {
-  const conditions = [eq(integrations.userId, userId)];
+  const conditions = [eq(integrations.userId, userId)]
 
   if (type) {
-    conditions.push(eq(integrations.type, type));
+    conditions.push(eq(integrations.type, type))
   }
 
   const results = await db
     .select()
     .from(integrations)
-    .where(and(...conditions));
+    .where(and(...conditions))
 
   return results.map((integration) => ({
     ...integration,
     config: decryptConfig(integration.config as string) as IntegrationConfig,
-  }));
+  }))
 }
 
 /**
@@ -153,46 +153,46 @@ export async function getIntegrations(
  */
 export async function getIntegration(
   integrationId: string,
-  userId: string
+  userId: string,
 ): Promise<DecryptedIntegration | null> {
   const result = await db
     .select()
     .from(integrations)
     .where(
-      and(eq(integrations.id, integrationId), eq(integrations.userId, userId))
+      and(eq(integrations.id, integrationId), eq(integrations.userId, userId)),
     )
-    .limit(1);
+    .limit(1)
 
   if (result.length === 0) {
-    return null;
+    return null
   }
 
   return {
     ...result[0],
     config: decryptConfig(result[0].config as string) as IntegrationConfig,
-  };
+  }
 }
 
 /**
  * Get a single integration by ID without user check (for system use during workflow execution)
  */
 export async function getIntegrationById(
-  integrationId: string
+  integrationId: string,
 ): Promise<DecryptedIntegration | null> {
   const result = await db
     .select()
     .from(integrations)
     .where(eq(integrations.id, integrationId))
-    .limit(1);
+    .limit(1)
 
   if (result.length === 0) {
-    return null;
+    return null
   }
 
   return {
     ...result[0],
     config: decryptConfig(result[0].config as string) as IntegrationConfig,
-  };
+  }
 }
 
 /**
@@ -202,9 +202,9 @@ export async function createIntegration(
   userId: string,
   name: string,
   type: IntegrationType,
-  config: IntegrationConfig
+  config: IntegrationConfig,
 ): Promise<DecryptedIntegration> {
-  const encryptedConfig = encryptConfig(config);
+  const encryptedConfig = encryptConfig(config)
 
   const [result] = await db
     .insert(integrations)
@@ -214,12 +214,12 @@ export async function createIntegration(
       type,
       config: encryptedConfig,
     })
-    .returning();
+    .returning()
 
   return {
     ...result,
     config,
-  };
+  }
 }
 
 /**
@@ -229,38 +229,38 @@ export async function updateIntegration(
   integrationId: string,
   userId: string,
   updates: {
-    name?: string;
-    config?: IntegrationConfig;
-  }
+    name?: string
+    config?: IntegrationConfig
+  },
 ): Promise<DecryptedIntegration | null> {
   const updateData: Partial<NewIntegration> = {
     updatedAt: new Date(),
-  };
+  }
 
   if (updates.name !== undefined) {
-    updateData.name = updates.name;
+    updateData.name = updates.name
   }
 
   if (updates.config !== undefined) {
-    updateData.config = encryptConfig(updates.config);
+    updateData.config = encryptConfig(updates.config)
   }
 
   const [result] = await db
     .update(integrations)
     .set(updateData)
     .where(
-      and(eq(integrations.id, integrationId), eq(integrations.userId, userId))
+      and(eq(integrations.id, integrationId), eq(integrations.userId, userId)),
     )
-    .returning();
+    .returning()
 
   if (!result) {
-    return null;
+    return null
   }
 
   return {
     ...result,
     config: decryptConfig(result.config as string) as IntegrationConfig,
-  };
+  }
 }
 
 /**
@@ -268,14 +268,14 @@ export async function updateIntegration(
  */
 export async function deleteIntegration(
   integrationId: string,
-  userId: string
+  userId: string,
 ): Promise<boolean> {
   const result = await db
     .delete(integrations)
     .where(
-      and(eq(integrations.id, integrationId), eq(integrations.userId, userId))
+      and(eq(integrations.id, integrationId), eq(integrations.userId, userId)),
     )
-    .returning();
+    .returning()
 
-  return result.length > 0;
+  return result.length > 0
 }

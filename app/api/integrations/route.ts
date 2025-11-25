@@ -1,34 +1,34 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { NextResponse } from 'next/server'
+import { auth } from '@/lib/auth'
 import {
   createIntegration,
   getIntegrations,
   type IntegrationConfig,
   type IntegrationType,
-} from "@/lib/db/integrations";
+} from '@/lib/db/integrations'
 
 export type GetIntegrationsResponse = {
-  id: string;
-  name: string;
-  type: IntegrationType;
-  createdAt: string;
-  updatedAt: string;
+  id: string
+  name: string
+  type: IntegrationType
+  createdAt: string
+  updatedAt: string
   // Config is intentionally excluded for security
-}[];
+}[]
 
 export type CreateIntegrationRequest = {
-  name: string;
-  type: IntegrationType;
-  config: IntegrationConfig;
-};
+  name: string
+  type: IntegrationType
+  config: IntegrationConfig
+}
 
 export type CreateIntegrationResponse = {
-  id: string;
-  name: string;
-  type: IntegrationType;
-  createdAt: string;
-  updatedAt: string;
-};
+  id: string
+  name: string
+  type: IntegrationType
+  createdAt: string
+  updatedAt: string
+}
 
 /**
  * GET /api/integrations
@@ -38,20 +38,20 @@ export async function GET(request: Request) {
   try {
     const session = await auth.api.getSession({
       headers: request.headers,
-    });
+    })
 
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     // Get optional type filter from query params
-    const { searchParams } = new URL(request.url);
-    const typeFilter = searchParams.get("type") as IntegrationType | null;
+    const { searchParams } = new URL(request.url)
+    const typeFilter = searchParams.get('type') as IntegrationType | null
 
     const integrations = await getIntegrations(
       session.user.id,
-      typeFilter || undefined
-    );
+      typeFilter || undefined,
+    )
 
     // Return integrations without config for security
     const response: GetIntegrationsResponse = integrations.map(
@@ -61,19 +61,19 @@ export async function GET(request: Request) {
         type: integration.type,
         createdAt: integration.createdAt.toISOString(),
         updatedAt: integration.updatedAt.toISOString(),
-      })
-    );
+      }),
+    )
 
-    return NextResponse.json(response);
+    return NextResponse.json(response)
   } catch (error) {
-    console.error("Failed to get integrations:", error);
+    console.error('Failed to get integrations:', error)
     return NextResponse.json(
       {
-        error: "Failed to get integrations",
-        details: error instanceof Error ? error.message : "Unknown error",
+        error: 'Failed to get integrations',
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }
 
@@ -85,27 +85,27 @@ export async function POST(request: Request) {
   try {
     const session = await auth.api.getSession({
       headers: request.headers,
-    });
+    })
 
     if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body: CreateIntegrationRequest = await request.json();
+    const body: CreateIntegrationRequest = await request.json()
 
     if (!(body.name && body.type && body.config)) {
       return NextResponse.json(
-        { error: "Name, type, and config are required" },
-        { status: 400 }
-      );
+        { error: 'Name, type, and config are required' },
+        { status: 400 },
+      )
     }
 
     const integration = await createIntegration(
       session.user.id,
       body.name,
       body.type,
-      body.config
-    );
+      body.config,
+    )
 
     const response: CreateIntegrationResponse = {
       id: integration.id,
@@ -113,17 +113,17 @@ export async function POST(request: Request) {
       type: integration.type,
       createdAt: integration.createdAt.toISOString(),
       updatedAt: integration.updatedAt.toISOString(),
-    };
+    }
 
-    return NextResponse.json(response);
+    return NextResponse.json(response)
   } catch (error) {
-    console.error("Failed to create integration:", error);
+    console.error('Failed to create integration:', error)
     return NextResponse.json(
       {
-        error: "Failed to create integration",
-        details: error instanceof Error ? error.message : "Unknown error",
+        error: 'Failed to create integration',
+        details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
-    );
+      { status: 500 },
+    )
   }
 }

@@ -18,4 +18,4 @@ export default `export async function httpRequestStep(input: {
   
   const data = await response.json();
   return data;
-}`;
+}`

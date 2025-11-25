@@ -1,5 +1,5 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
 import {
   accounts,
   sessions,
@@ -9,7 +9,7 @@ import {
   workflowExecutions,
   workflowExecutionsRelations,
   workflows,
-} from "./schema";
+} from './schema'
 
 // Construct schema object for drizzle
 const schema = {
@@ -21,14 +21,11 @@ const schema = {
   workflowExecutions,
   workflowExecutionLogs,
   workflowExecutionsRelations,
-};
+}
 
 const connectionString =
-  process.env.DATABASE_URL || "postgres://localhost:5432/workflow";
-
-// For migrations
-export const migrationClient = postgres(connectionString, { max: 1 });
+  process.env.DATABASE_URL || 'postgres://localhost:5432/workflow'
 
 // For queries
-const queryClient = postgres(connectionString);
-export const db = drizzle(queryClient, { schema });
+const queryClient = postgres(connectionString)
+export const db = drizzle(queryClient, { schema })

@@ -12,20 +12,20 @@
  */
 export function formatAbbreviatedNumber(num: number): string {
   if (num >= 1_000_000) {
-    const formatted = (num / 1_000_000).toFixed(1);
+    const formatted = (num / 1_000_000).toFixed(1)
     // Remove .0 if present
-    return formatted.endsWith(".0")
+    return formatted.endsWith('.0')
       ? `${Math.floor(num / 1_000_000)}M`
-      : `${formatted}M`;
+      : `${formatted}M`
   }
 
   if (num >= 1000) {
-    const formatted = (num / 1000).toFixed(1);
+    const formatted = (num / 1000).toFixed(1)
     // Remove .0 if present
-    return formatted.endsWith(".0")
+    return formatted.endsWith('.0')
       ? `${Math.floor(num / 1000)}k`
-      : `${formatted}k`;
+      : `${formatted}k`
   }
 
-  return num.toString();
+  return num.toString()
 }

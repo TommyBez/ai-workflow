@@ -1,19 +1,19 @@
-type AuthProvider = "email" | "github" | "google" | "vercel";
+type AuthProvider = 'email' | 'github' | 'google' | 'vercel'
 
 type EnabledProviders = {
-  email: boolean;
-  github: boolean;
-  google: boolean;
-  vercel: boolean;
-};
+  email: boolean
+  github: boolean
+  google: boolean
+  vercel: boolean
+}
 
 interface WindowWithEnv extends Window {
   ENV?: {
-    NEXT_PUBLIC_AUTH_PROVIDERS?: string;
-    NEXT_PUBLIC_GITHUB_CLIENT_ID?: string;
-    NEXT_PUBLIC_GOOGLE_CLIENT_ID?: string;
-    NEXT_PUBLIC_VERCEL_CLIENT_ID?: string;
-  };
+    NEXT_PUBLIC_AUTH_PROVIDERS?: string
+    NEXT_PUBLIC_GITHUB_CLIENT_ID?: string
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID?: string
+    NEXT_PUBLIC_VERCEL_CLIENT_ID?: string
+  }
 }
 
 /**
@@ -23,55 +23,55 @@ interface WindowWithEnv extends Window {
 export function getEnabledAuthProviders(): EnabledProviders {
   const providersEnv =
     process.env.NEXT_PUBLIC_AUTH_PROVIDERS ||
-    (typeof window !== "undefined"
+    (typeof window !== 'undefined'
       ? (window as WindowWithEnv).ENV?.NEXT_PUBLIC_AUTH_PROVIDERS
       : undefined) ||
-    "email";
+    'email'
 
   const enabledProviders = providersEnv
-    .split(",")
-    .map((p: string) => p.trim().toLowerCase());
+    .split(',')
+    .map((p: string) => p.trim().toLowerCase())
 
   return {
-    email: enabledProviders.includes("email"),
+    email: enabledProviders.includes('email'),
     github:
-      enabledProviders.includes("github") &&
+      enabledProviders.includes('github') &&
       !!(
         process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID ||
-        (typeof window !== "undefined" &&
+        (typeof window !== 'undefined' &&
           (window as WindowWithEnv).ENV?.NEXT_PUBLIC_GITHUB_CLIENT_ID)
       ),
     google:
-      enabledProviders.includes("google") &&
+      enabledProviders.includes('google') &&
       !!(
         process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
-        (typeof window !== "undefined" &&
+        (typeof window !== 'undefined' &&
           (window as WindowWithEnv).ENV?.NEXT_PUBLIC_GOOGLE_CLIENT_ID)
       ),
     vercel:
-      enabledProviders.includes("vercel") &&
+      enabledProviders.includes('vercel') &&
       !!(
         process.env.NEXT_PUBLIC_VERCEL_CLIENT_ID ||
-        (typeof window !== "undefined" &&
+        (typeof window !== 'undefined' &&
           (window as WindowWithEnv).ENV?.NEXT_PUBLIC_VERCEL_CLIENT_ID)
       ),
-  };
+  }
 }
 
 /**
  * Get array of enabled provider names
  */
 export function getEnabledProvidersList(): AuthProvider[] {
-  const providers = getEnabledAuthProviders();
+  const providers = getEnabledAuthProviders()
   return Object.entries(providers)
     .filter(([, enabled]) => enabled)
-    .map(([name]) => name as AuthProvider);
+    .map(([name]) => name as AuthProvider)
 }
 
 /**
  * Get the single enabled provider, or null if there are multiple
  */
 export function getSingleProvider(): AuthProvider | null {
-  const providersList = getEnabledProvidersList();
-  return providersList.length === 1 ? providersList[0] : null;
+  const providersList = getEnabledProvidersList()
+  return providersList.length === 1 ? providersList[0] : null
 }

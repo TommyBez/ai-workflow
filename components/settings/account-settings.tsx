@@ -1,13 +1,13 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type AccountSettingsProps = {
-  accountName: string;
-  accountEmail: string;
-  onNameChange: (name: string) => void;
-  onEmailChange: (email: string) => void;
-};
+  accountName: string
+  accountEmail: string
+  onNameChange: (name: string) => void
+  onEmailChange: (email: string) => void
+}
 
 export function AccountSettings({
   accountName,
@@ -44,5 +44,5 @@ export function AccountSettings({
         </div>
       </CardContent>
     </Card>
-  );
+  )
 }

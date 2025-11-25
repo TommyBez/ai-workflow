@@ -13,68 +13,68 @@
  * - Step uses: apiClient.call(credentials.apiKey)  ← In memory only
  * - Step returns: { result: data }  ← Safe to log (no credentials)
  */
-import "server-only";
+import 'server-only'
 
-import { getIntegrationById, type IntegrationConfig } from "./db/integrations";
+import { getIntegrationById, type IntegrationConfig } from './db/integrations'
 
 export type WorkflowCredentials = {
-  RESEND_API_KEY?: string;
-  RESEND_FROM_EMAIL?: string;
-  LINEAR_API_KEY?: string;
-  LINEAR_TEAM_ID?: string;
-  SLACK_API_KEY?: string;
-  AI_GATEWAY_API_KEY?: string;
-  OPENAI_API_KEY?: string;
-  DATABASE_URL?: string;
-};
+  RESEND_API_KEY?: string
+  RESEND_FROM_EMAIL?: string
+  LINEAR_API_KEY?: string
+  LINEAR_TEAM_ID?: string
+  SLACK_API_KEY?: string
+  AI_GATEWAY_API_KEY?: string
+  OPENAI_API_KEY?: string
+  DATABASE_URL?: string
+}
 
 function mapResendConfig(config: IntegrationConfig): WorkflowCredentials {
-  const creds: WorkflowCredentials = {};
+  const creds: WorkflowCredentials = {}
   if (config.apiKey) {
-    creds.RESEND_API_KEY = config.apiKey;
+    creds.RESEND_API_KEY = config.apiKey
   }
   if (config.fromEmail) {
-    creds.RESEND_FROM_EMAIL = config.fromEmail;
+    creds.RESEND_FROM_EMAIL = config.fromEmail
   }
-  return creds;
+  return creds
 }
 
 function mapLinearConfig(config: IntegrationConfig): WorkflowCredentials {
-  const creds: WorkflowCredentials = {};
+  const creds: WorkflowCredentials = {}
   if (config.apiKey) {
-    creds.LINEAR_API_KEY = config.apiKey;
+    creds.LINEAR_API_KEY = config.apiKey
   }
   if (config.teamId) {
-    creds.LINEAR_TEAM_ID = config.teamId;
+    creds.LINEAR_TEAM_ID = config.teamId
   }
-  return creds;
+  return creds
 }
 
 function mapSlackConfig(config: IntegrationConfig): WorkflowCredentials {
-  const creds: WorkflowCredentials = {};
+  const creds: WorkflowCredentials = {}
   if (config.apiKey) {
-    creds.SLACK_API_KEY = config.apiKey;
+    creds.SLACK_API_KEY = config.apiKey
   }
-  return creds;
+  return creds
 }
 
 function mapDatabaseConfig(config: IntegrationConfig): WorkflowCredentials {
-  const creds: WorkflowCredentials = {};
+  const creds: WorkflowCredentials = {}
   if (config.url) {
-    creds.DATABASE_URL = config.url;
+    creds.DATABASE_URL = config.url
   }
-  return creds;
+  return creds
 }
 
 function mapAiGatewayConfig(config: IntegrationConfig): WorkflowCredentials {
-  const creds: WorkflowCredentials = {};
+  const creds: WorkflowCredentials = {}
   if (config.apiKey) {
-    creds.AI_GATEWAY_API_KEY = config.apiKey;
+    creds.AI_GATEWAY_API_KEY = config.apiKey
   }
   if (config.openaiApiKey) {
-    creds.OPENAI_API_KEY = config.openaiApiKey;
+    creds.OPENAI_API_KEY = config.openaiApiKey
   }
-  return creds;
+  return creds
 }
 
 /**
@@ -82,24 +82,24 @@ function mapAiGatewayConfig(config: IntegrationConfig): WorkflowCredentials {
  */
 function mapIntegrationConfig(
   integrationType: string,
-  config: IntegrationConfig
+  config: IntegrationConfig,
 ): WorkflowCredentials {
-  if (integrationType === "resend") {
-    return mapResendConfig(config);
+  if (integrationType === 'resend') {
+    return mapResendConfig(config)
   }
-  if (integrationType === "linear") {
-    return mapLinearConfig(config);
+  if (integrationType === 'linear') {
+    return mapLinearConfig(config)
   }
-  if (integrationType === "slack") {
-    return mapSlackConfig(config);
+  if (integrationType === 'slack') {
+    return mapSlackConfig(config)
   }
-  if (integrationType === "database") {
-    return mapDatabaseConfig(config);
+  if (integrationType === 'database') {
+    return mapDatabaseConfig(config)
   }
-  if (integrationType === "ai-gateway") {
-    return mapAiGatewayConfig(config);
+  if (integrationType === 'ai-gateway') {
+    return mapAiGatewayConfig(config)
   }
-  return {};
+  return {}
 }
 
 /**
@@ -109,30 +109,27 @@ function mapIntegrationConfig(
  * @returns WorkflowCredentials object with the integration's credentials
  */
 export async function fetchCredentials(
-  integrationId: string
+  integrationId: string,
 ): Promise<WorkflowCredentials> {
-  console.log("[Credential Fetcher] Fetching integration:", integrationId);
+  console.log('[Credential Fetcher] Fetching integration:', integrationId)
 
-  const integration = await getIntegrationById(integrationId);
+  const integration = await getIntegrationById(integrationId)
 
   if (!integration) {
-    console.log("[Credential Fetcher] Integration not found");
-    return {};
+    console.log('[Credential Fetcher] Integration not found')
+    return {}
   }
 
-  console.log("[Credential Fetcher] Found integration:", integration.type);
+  console.log('[Credential Fetcher] Found integration:', integration.type)
 
-  const credentials = mapIntegrationConfig(
-    integration.type,
-    integration.config
-  );
+  const credentials = mapIntegrationConfig(integration.type, integration.config)
 
   console.log(
-    "[Credential Fetcher] Returning credentials for type:",
-    integration.type
-  );
+    '[Credential Fetcher] Returning credentials for type:',
+    integration.type,
+  )
 
-  return credentials;
+  return credentials
 }
 
 /**
@@ -140,7 +137,7 @@ export async function fetchCredentials(
  * Now fetches by integration ID instead of workflow ID
  */
 export function fetchIntegrationCredentials(
-  integrationId: string
+  integrationId: string,
 ): Promise<WorkflowCredentials> {
-  return fetchCredentials(integrationId);
+  return fetchCredentials(integrationId)
 }

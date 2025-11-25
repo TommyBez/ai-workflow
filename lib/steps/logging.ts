@@ -1,32 +1,32 @@
 /**
  * Logging step for workflow execution tracking
  */
-import "server-only";
+import 'server-only'
 
-import { eq } from "drizzle-orm";
-import { db } from "../db";
-import { workflowExecutionLogs } from "../db/schema";
+import { eq } from 'drizzle-orm'
+import { db } from '../db'
+import { workflowExecutionLogs } from '../db/schema'
 
 export type LogNodeStartInput = {
-  executionId: string;
-  nodeId: string;
-  nodeName: string;
-  nodeType: string;
-  input?: unknown;
-};
+  executionId: string
+  nodeId: string
+  nodeName: string
+  nodeType: string
+  input?: unknown
+}
 
 export type LogNodeCompleteInput = {
-  logId: string;
-  startTime: number;
-  status: "success" | "error";
-  output?: unknown;
-  error?: string;
-};
+  logId: string
+  startTime: number
+  status: 'success' | 'error'
+  output?: unknown
+  error?: string
+}
 
 export async function logNodeStartStep(
-  input: LogNodeStartInput
+  input: LogNodeStartInput,
 ): Promise<{ logId: string; startTime: number }> {
-  "use step";
+  'use step'
 
   try {
     const [log] = await db
@@ -36,36 +36,36 @@ export async function logNodeStartStep(
         nodeId: input.nodeId,
         nodeName: input.nodeName,
         nodeType: input.nodeType,
-        status: "running",
+        status: 'running',
         input: input.input,
         startedAt: new Date(),
       })
-      .returning();
+      .returning()
 
     return {
       logId: log.id,
       startTime: Date.now(),
-    };
+    }
   } catch (error) {
-    console.error("Failed to log node start:", error);
+    console.error('Failed to log node start:', error)
     return {
-      logId: "",
+      logId: '',
       startTime: Date.now(),
-    };
+    }
   }
 }
 
 export async function logNodeCompleteStep(
-  input: LogNodeCompleteInput
+  input: LogNodeCompleteInput,
 ): Promise<void> {
-  "use step";
+  'use step'
 
   if (!input.logId) {
-    return;
+    return
   }
 
   try {
-    const duration = Date.now() - input.startTime;
+    const duration = Date.now() - input.startTime
 
     await db
       .update(workflowExecutionLogs)
@@ -76,8 +76,8 @@ export async function logNodeCompleteStep(
         completedAt: new Date(),
         duration: duration.toString(),
       })
-      .where(eq(workflowExecutionLogs.id, input.logId));
+      .where(eq(workflowExecutionLogs.id, input.logId))
   } catch (error) {
-    console.error("Failed to log node completion:", error);
+    console.error('Failed to log node completion:', error)
   }
 }

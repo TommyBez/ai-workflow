@@ -4,16 +4,16 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type SlackSettingsProps = {
-  apiKey: string;
-  hasKey?: boolean;
-  onApiKeyChange: (key: string) => void;
-  showCard?: boolean;
-};
+  apiKey: string
+  hasKey?: boolean
+  onApiKeyChange: (key: string) => void
+  showCard?: boolean
+}
 
 export const SlackSettings = ({
   apiKey,
@@ -32,13 +32,13 @@ export const SlackSettings = ({
           id="slackApiKey"
           onChange={(e) => onApiKeyChange(e.target.value)}
           placeholder={
-            hasKey ? "Bot token is configured" : "Enter your Slack Bot Token"
+            hasKey ? 'Bot token is configured' : 'Enter your Slack Bot Token'
           }
           type="password"
           value={apiKey}
         />
         <p className="text-muted-foreground text-sm">
-          Create a Slack app and get your Bot Token from{" "}
+          Create a Slack app and get your Bot Token from{' '}
           <a
             className="text-primary hover:underline"
             href="https://api.slack.com/apps"
@@ -50,10 +50,10 @@ export const SlackSettings = ({
         </p>
       </div>
     </div>
-  );
+  )
 
   if (!showCard) {
-    return content;
+    return content
   }
 
   return (
@@ -66,5 +66,5 @@ export const SlackSettings = ({
       </CardHeader>
       <CardContent className="px-0">{content}</CardContent>
     </Card>
-  );
-};
+  )
+}

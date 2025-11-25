@@ -1,27 +1,27 @@
-"use client";
+'use client'
 
-import { Clock, Copy, Play, Webhook } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Clock, Copy, Play, Webhook } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { CodeEditor } from '@/components/ui/code-editor'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { TimezoneSelect } from "@/components/ui/timezone-select";
-import { SchemaBuilder, type SchemaField } from "./schema-builder";
+} from '@/components/ui/select'
+import { TimezoneSelect } from '@/components/ui/timezone-select'
+import { SchemaBuilder, type SchemaField } from './schema-builder'
 
 type TriggerConfigProps = {
-  config: Record<string, unknown>;
-  onUpdateConfig: (key: string, value: string) => void;
-  disabled: boolean;
-  workflowId?: string;
-};
+  config: Record<string, unknown>
+  onUpdateConfig: (key: string, value: string) => void
+  disabled: boolean
+  workflowId?: string
+}
 
 export function TriggerConfig({
   config,
@@ -30,15 +30,15 @@ export function TriggerConfig({
   workflowId,
 }: TriggerConfigProps) {
   const webhookUrl = workflowId
-    ? `${typeof window !== "undefined" ? window.location.origin : ""}/api/workflows/${workflowId}/webhook`
-    : "";
+    ? `${typeof window !== 'undefined' ? window.location.origin : ''}/api/workflows/${workflowId}/webhook`
+    : ''
 
   const handleCopyWebhookUrl = () => {
     if (webhookUrl) {
-      navigator.clipboard.writeText(webhookUrl);
-      toast.success("Webhook URL copied to clipboard");
+      navigator.clipboard.writeText(webhookUrl)
+      toast.success('Webhook URL copied to clipboard')
     }
-  };
+  }
 
   return (
     <>
@@ -48,8 +48,8 @@ export function TriggerConfig({
         </Label>
         <Select
           disabled={disabled}
-          onValueChange={(value) => onUpdateConfig("triggerType", value)}
-          value={(config?.triggerType as string) || "Manual"}
+          onValueChange={(value) => onUpdateConfig('triggerType', value)}
+          value={(config?.triggerType as string) || 'Manual'}
         >
           <SelectTrigger className="w-full" id="triggerType">
             <SelectValue placeholder="Select trigger type" />
@@ -78,7 +78,7 @@ export function TriggerConfig({
       </div>
 
       {/* Webhook fields */}
-      {config?.triggerType === "Webhook" && (
+      {config?.triggerType === 'Webhook' && (
         <>
           <div className="space-y-2">
             <Label className="ml-1">Webhook URL</Label>
@@ -86,7 +86,7 @@ export function TriggerConfig({
               <Input
                 className="font-mono text-xs"
                 disabled
-                value={webhookUrl || "Save workflow to generate webhook URL"}
+                value={webhookUrl || 'Save workflow to generate webhook URL'}
               />
               <Button
                 disabled={!webhookUrl}
@@ -103,12 +103,12 @@ export function TriggerConfig({
             <SchemaBuilder
               disabled={disabled}
               onChange={(schema) =>
-                onUpdateConfig("webhookSchema", JSON.stringify(schema))
+                onUpdateConfig('webhookSchema', JSON.stringify(schema))
               }
               schema={
                 config?.webhookSchema
                   ? (JSON.parse(
-                      config.webhookSchema as string
+                      config.webhookSchema as string,
                     ) as SchemaField[])
                   : []
               }
@@ -124,17 +124,17 @@ export function TriggerConfig({
                 defaultLanguage="json"
                 height="150px"
                 onChange={(value) =>
-                  onUpdateConfig("webhookMockRequest", value || "")
+                  onUpdateConfig('webhookMockRequest', value || '')
                 }
                 options={{
                   minimap: { enabled: false },
-                  lineNumbers: "on",
+                  lineNumbers: 'on',
                   scrollBeyondLastLine: false,
                   fontSize: 12,
                   readOnly: disabled,
-                  wordWrap: "on",
+                  wordWrap: 'on',
                 }}
-                value={(config?.webhookMockRequest as string) || ""}
+                value={(config?.webhookMockRequest as string) || ''}
               />
             </div>
             <p className="text-muted-foreground text-xs">
@@ -145,7 +145,7 @@ export function TriggerConfig({
       )}
 
       {/* Schedule fields */}
-      {config?.triggerType === "Schedule" && (
+      {config?.triggerType === 'Schedule' && (
         <>
           <div className="space-y-2">
             <Label className="ml-1" htmlFor="scheduleCron">
@@ -154,9 +154,9 @@ export function TriggerConfig({
             <Input
               disabled={disabled}
               id="scheduleCron"
-              onChange={(e) => onUpdateConfig("scheduleCron", e.target.value)}
+              onChange={(e) => onUpdateConfig('scheduleCron', e.target.value)}
               placeholder="0 9 * * * (every day at 9am)"
-              value={(config?.scheduleCron as string) || ""}
+              value={(config?.scheduleCron as string) || ''}
             />
           </div>
           <div className="space-y-2">
@@ -167,13 +167,13 @@ export function TriggerConfig({
               disabled={disabled}
               id="scheduleTimezone"
               onValueChange={(value) =>
-                onUpdateConfig("scheduleTimezone", value)
+                onUpdateConfig('scheduleTimezone', value)
               }
-              value={(config?.scheduleTimezone as string) || "America/New_York"}
+              value={(config?.scheduleTimezone as string) || 'America/New_York'}
             />
           </div>
         </>
       )}
     </>
-  );
+  )
 }

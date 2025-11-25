@@ -1,8 +1,8 @@
-"use client";
+'use client'
 
-import { Pencil, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { Pencil, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,106 +12,106 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { IntegrationIcon } from "@/components/ui/integration-icon";
-import { Spinner } from "@/components/ui/spinner";
-import { api, type Integration, type IntegrationType } from "@/lib/api-client";
-import { IntegrationFormDialog } from "./integration-form-dialog";
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { IntegrationIcon } from '@/components/ui/integration-icon'
+import { Spinner } from '@/components/ui/spinner'
+import { api, type Integration, type IntegrationType } from '@/lib/api-client'
+import { IntegrationFormDialog } from './integration-form-dialog'
 
 const INTEGRATION_TYPE_LABELS: Record<IntegrationType, string> = {
-  resend: "Resend",
-  linear: "Linear",
-  slack: "Slack",
-  database: "Database",
-  "ai-gateway": "AI Gateway",
-};
+  resend: 'Resend',
+  linear: 'Linear',
+  slack: 'Slack',
+  database: 'Database',
+  'ai-gateway': 'AI Gateway',
+}
 
 type IntegrationsManagerProps = {
-  showCreateDialog: boolean;
-};
+  showCreateDialog: boolean
+}
 
 export function IntegrationsManager({
   showCreateDialog: externalShowCreateDialog,
 }: IntegrationsManagerProps) {
-  const [integrations, setIntegrations] = useState<Integration[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [integrations, setIntegrations] = useState<Integration[]>([])
+  const [loading, setLoading] = useState(true)
   const [editingIntegration, setEditingIntegration] =
-    useState<Integration | null>(null);
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [testingId, setTestingId] = useState<string | null>(null);
+    useState<Integration | null>(null)
+  const [showCreateDialog, setShowCreateDialog] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [testingId, setTestingId] = useState<string | null>(null)
 
   // Sync external dialog state
   useEffect(() => {
-    setShowCreateDialog(externalShowCreateDialog);
-  }, [externalShowCreateDialog]);
+    setShowCreateDialog(externalShowCreateDialog)
+  }, [externalShowCreateDialog])
 
   const loadIntegrations = useCallback(async () => {
     try {
-      setLoading(true);
-      const data = await api.integration.getAll();
-      setIntegrations(data);
+      setLoading(true)
+      const data = await api.integration.getAll()
+      setIntegrations(data)
     } catch (error) {
-      console.error("Failed to load integrations:", error);
-      toast.error("Failed to load integrations");
+      console.error('Failed to load integrations:', error)
+      toast.error('Failed to load integrations')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    loadIntegrations();
-  }, [loadIntegrations]);
+    loadIntegrations()
+  }, [loadIntegrations])
 
   const handleDelete = async (id: string) => {
     try {
-      await api.integration.delete(id);
-      toast.success("Integration deleted");
-      await loadIntegrations();
+      await api.integration.delete(id)
+      toast.success('Integration deleted')
+      await loadIntegrations()
     } catch (error) {
-      console.error("Failed to delete integration:", error);
-      toast.error("Failed to delete integration");
+      console.error('Failed to delete integration:', error)
+      toast.error('Failed to delete integration')
     } finally {
-      setDeletingId(null);
+      setDeletingId(null)
     }
-  };
+  }
 
   const handleTest = async (id: string) => {
     try {
-      setTestingId(id);
-      const result = await api.integration.testConnection(id);
+      setTestingId(id)
+      const result = await api.integration.testConnection(id)
 
-      if (result.status === "success") {
-        toast.success(result.message || "Connection successful");
+      if (result.status === 'success') {
+        toast.success(result.message || 'Connection successful')
       } else {
-        toast.error(result.message || "Connection test failed");
+        toast.error(result.message || 'Connection test failed')
       }
     } catch (error) {
-      console.error("Connection test failed:", error);
+      console.error('Connection test failed:', error)
       toast.error(
-        error instanceof Error ? error.message : "Connection test failed"
-      );
+        error instanceof Error ? error.message : 'Connection test failed',
+      )
     } finally {
-      setTestingId(null);
+      setTestingId(null)
     }
-  };
+  }
 
   const handleDialogClose = () => {
-    setShowCreateDialog(false);
-    setEditingIntegration(null);
-  };
+    setShowCreateDialog(false)
+    setEditingIntegration(null)
+  }
 
   const handleDialogSuccess = async () => {
-    await loadIntegrations();
-  };
+    await loadIntegrations()
+  }
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8">
         <Spinner />
       </div>
-    );
+    )
   }
 
   return (
@@ -133,8 +133,8 @@ export function IntegrationsManager({
                 <IntegrationIcon
                   className="size-8"
                   integration={
-                    integration.type === "ai-gateway"
-                      ? "vercel"
+                    integration.type === 'ai-gateway'
+                      ? 'vercel'
                       : integration.type
                   }
                 />
@@ -155,7 +155,7 @@ export function IntegrationsManager({
                   {testingId === integration.id ? (
                     <Spinner className="size-4" />
                   ) : (
-                    "Test"
+                    'Test'
                   )}
                 </Button>
                 <Button
@@ -181,7 +181,7 @@ export function IntegrationsManager({
       {(showCreateDialog || editingIntegration) && (
         <IntegrationFormDialog
           integration={editingIntegration}
-          mode={editingIntegration ? "edit" : "create"}
+          mode={editingIntegration ? 'edit' : 'create'}
           onClose={handleDialogClose}
           onSuccess={handleDialogSuccess}
           open
@@ -191,7 +191,7 @@ export function IntegrationsManager({
       <AlertDialog
         onOpenChange={(open) => {
           if (!open) {
-            setDeletingId(null);
+            setDeletingId(null)
           }
         }}
         open={deletingId !== null}
@@ -209,7 +209,7 @@ export function IntegrationsManager({
             <AlertDialogAction
               onClick={() => {
                 if (deletingId) {
-                  handleDelete(deletingId);
+                  handleDelete(deletingId)
                 }
               }}
             >
@@ -219,5 +219,5 @@ export function IntegrationsManager({
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
+  )
 }

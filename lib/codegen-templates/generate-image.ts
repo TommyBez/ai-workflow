@@ -20,4 +20,4 @@ export async function generateImageStep(input: {
   });
   
   return { base64: response.data[0].b64_json };
-}`;
+}`

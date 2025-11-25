@@ -4,28 +4,28 @@
  * For production: uses system environment variables
  */
 
-export type CredentialSource = "user" | "system";
+export type CredentialSource = 'user' | 'system'
 
 export type EnvVarConfig = {
-  LINEAR_API_KEY?: string;
-  LINEAR_TEAM_ID?: string;
-  RESEND_API_KEY?: string;
-  RESEND_FROM_EMAIL?: string;
-  SLACK_API_KEY?: string;
-  OPENAI_API_KEY?: string;
-  AI_GATEWAY_API_KEY?: string;
-  DATABASE_URL?: string;
-};
+  LINEAR_API_KEY?: string
+  LINEAR_TEAM_ID?: string
+  RESEND_API_KEY?: string
+  RESEND_FROM_EMAIL?: string
+  SLACK_API_KEY?: string
+  OPENAI_API_KEY?: string
+  AI_GATEWAY_API_KEY?: string
+  DATABASE_URL?: string
+}
 
 /**
  * Get credentials based on source
  */
 export function getCredentials(
   source: CredentialSource,
-  userEnvVars?: EnvVarConfig
+  userEnvVars?: EnvVarConfig,
 ): EnvVarConfig {
-  if (source === "user" && userEnvVars) {
-    return userEnvVars;
+  if (source === 'user' && userEnvVars) {
+    return userEnvVars
   }
 
   // For production, use system environment variables
@@ -38,7 +38,7 @@ export function getCredentials(
     OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
     DATABASE_URL: process.env.DATABASE_URL,
-  };
+  }
 }
 
 /**
@@ -47,77 +47,77 @@ export function getCredentials(
 export function enrichStepInput(
   actionType: string,
   input: Record<string, unknown>,
-  credentials: EnvVarConfig
+  credentials: EnvVarConfig,
 ): Record<string, unknown> {
-  const enrichedInput = { ...input };
+  const enrichedInput = { ...input }
 
   const actionHandlers: Record<string, () => void> = {
-    "Create Ticket": () => enrichLinearCredentials(enrichedInput, credentials),
-    "Find Issues": () => enrichLinearCredentials(enrichedInput, credentials),
-    "Send Email": () => enrichResendCredentials(enrichedInput, credentials),
-    "Send Slack Message": () =>
+    'Create Ticket': () => enrichLinearCredentials(enrichedInput, credentials),
+    'Find Issues': () => enrichLinearCredentials(enrichedInput, credentials),
+    'Send Email': () => enrichResendCredentials(enrichedInput, credentials),
+    'Send Slack Message': () =>
       enrichSlackCredentials(enrichedInput, credentials),
-    "Generate Text": () => enrichAICredentials(enrichedInput, credentials),
-    "Generate Image": () => enrichAICredentials(enrichedInput, credentials),
-    "Database Query": () =>
+    'Generate Text': () => enrichAICredentials(enrichedInput, credentials),
+    'Generate Image': () => enrichAICredentials(enrichedInput, credentials),
+    'Database Query': () =>
       enrichDatabaseCredentials(enrichedInput, credentials),
-  };
-
-  const handler = actionHandlers[actionType];
-  if (handler) {
-    handler();
   }
 
-  return enrichedInput;
+  const handler = actionHandlers[actionType]
+  if (handler) {
+    handler()
+  }
+
+  return enrichedInput
 }
 
 function enrichLinearCredentials(
   input: Record<string, unknown>,
-  credentials: EnvVarConfig
+  credentials: EnvVarConfig,
 ): void {
   if (credentials.LINEAR_API_KEY) {
-    input.apiKey = credentials.LINEAR_API_KEY;
+    input.apiKey = credentials.LINEAR_API_KEY
   }
   if (credentials.LINEAR_TEAM_ID) {
-    input.teamId = credentials.LINEAR_TEAM_ID;
+    input.teamId = credentials.LINEAR_TEAM_ID
   }
 }
 
 function enrichResendCredentials(
   input: Record<string, unknown>,
-  credentials: EnvVarConfig
+  credentials: EnvVarConfig,
 ): void {
   if (credentials.RESEND_API_KEY) {
-    input.apiKey = credentials.RESEND_API_KEY;
+    input.apiKey = credentials.RESEND_API_KEY
   }
   if (credentials.RESEND_FROM_EMAIL) {
-    input.fromEmail = credentials.RESEND_FROM_EMAIL;
+    input.fromEmail = credentials.RESEND_FROM_EMAIL
   }
 }
 
 function enrichSlackCredentials(
   input: Record<string, unknown>,
-  credentials: EnvVarConfig
+  credentials: EnvVarConfig,
 ): void {
   if (credentials.SLACK_API_KEY) {
-    input.apiKey = credentials.SLACK_API_KEY;
+    input.apiKey = credentials.SLACK_API_KEY
   }
 }
 
 function enrichAICredentials(
   input: Record<string, unknown>,
-  credentials: EnvVarConfig
+  credentials: EnvVarConfig,
 ): void {
   if (credentials.AI_GATEWAY_API_KEY) {
-    input.apiKey = credentials.AI_GATEWAY_API_KEY;
+    input.apiKey = credentials.AI_GATEWAY_API_KEY
   }
 }
 
 function enrichDatabaseCredentials(
   input: Record<string, unknown>,
-  credentials: EnvVarConfig
+  credentials: EnvVarConfig,
 ): void {
   if (credentials.DATABASE_URL) {
-    input.databaseUrl = credentials.DATABASE_URL;
+    input.databaseUrl = credentials.DATABASE_URL
   }
 }

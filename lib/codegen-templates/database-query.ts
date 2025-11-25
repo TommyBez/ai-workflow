@@ -18,4 +18,4 @@ export default `export async function databaseQueryStep(input: {
   // await sql.end();
   
   throw new Error('Database Query not implemented - see comments in generated code');
-}`;
+}`

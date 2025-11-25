@@ -1,33 +1,33 @@
-"use client";
+'use client'
 
-import { Plus, Trash2 } from "lucide-react";
-import { nanoid } from "nanoid";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Plus, Trash2 } from 'lucide-react'
+import { nanoid } from 'nanoid'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select'
 
 export type SchemaField = {
-  id?: string;
-  name: string;
-  type: "string" | "number" | "boolean" | "array" | "object";
-  itemType?: "string" | "number" | "boolean" | "object";
-  fields?: SchemaField[];
-  description?: string;
-};
+  id?: string
+  name: string
+  type: 'string' | 'number' | 'boolean' | 'array' | 'object'
+  itemType?: 'string' | 'number' | 'boolean' | 'object'
+  fields?: SchemaField[]
+  description?: string
+}
 
 type SchemaBuilderProps = {
-  schema: SchemaField[];
-  onChange: (schema: SchemaField[]) => void;
-  disabled?: boolean;
-  level?: number;
-};
+  schema: SchemaField[]
+  onChange: (schema: SchemaField[]) => void
+  disabled?: boolean
+  level?: number
+}
 
 export function SchemaBuilder({
   schema,
@@ -36,59 +36,59 @@ export function SchemaBuilder({
   level = 0,
 }: SchemaBuilderProps) {
   const addField = () => {
-    onChange([...schema, { id: nanoid(), name: "", type: "string" }]);
-  };
+    onChange([...schema, { id: nanoid(), name: '', type: 'string' }])
+  }
 
   const resetDependentFields = (
     field: SchemaField,
-    type: SchemaField["type"]
+    type: SchemaField['type'],
   ): SchemaField => {
-    const updated = { ...field };
+    const updated = { ...field }
 
-    if (type !== "array") {
-      updated.itemType = undefined;
+    if (type !== 'array') {
+      updated.itemType = undefined
     }
-    if (type !== "object") {
-      updated.fields = undefined;
+    if (type !== 'object') {
+      updated.fields = undefined
     }
-    if (type === "array" && !updated.itemType) {
-      updated.itemType = "string";
+    if (type === 'array' && !updated.itemType) {
+      updated.itemType = 'string'
     }
-    if (type === "object" && !updated.fields) {
-      updated.fields = [];
+    if (type === 'object' && !updated.fields) {
+      updated.fields = []
     }
 
-    return updated;
-  };
+    return updated
+  }
 
   const updateField = (index: number, updates: Partial<SchemaField>) => {
-    const newSchema = [...schema];
-    newSchema[index] = { ...newSchema[index], ...updates };
+    const newSchema = [...schema]
+    newSchema[index] = { ...newSchema[index], ...updates }
 
     // Reset dependent fields when type changes
     if (updates.type) {
-      newSchema[index] = resetDependentFields(newSchema[index], updates.type);
+      newSchema[index] = resetDependentFields(newSchema[index], updates.type)
     }
 
-    onChange(newSchema);
-  };
+    onChange(newSchema)
+  }
 
   const removeField = (index: number) => {
-    onChange(schema.filter((_, i) => i !== index));
-  };
+    onChange(schema.filter((_, i) => i !== index))
+  }
 
   const updateNestedFields = (index: number, fields: SchemaField[]) => {
-    const newSchema = [...schema];
-    newSchema[index].fields = fields;
-    onChange(newSchema);
-  };
+    const newSchema = [...schema]
+    newSchema[index].fields = fields
+    onChange(newSchema)
+  }
 
-  const indentClass = level > 0 ? "ml-4 border-l-2 border-muted pl-4" : "";
+  const indentClass = level > 0 ? 'ml-4 border-l-2 border-muted pl-4' : ''
 
   return (
     <div className={`space-y-3 ${indentClass}`}>
       {schema.map((field, index) => {
-        const fieldId = field.id || `field-${level}-${index}`;
+        const fieldId = field.id || `field-${level}-${index}`
         return (
           <div className="space-y-2 rounded-md border p-3" key={fieldId}>
             <div className="flex gap-2">
@@ -118,7 +118,7 @@ export function SchemaBuilder({
                   disabled={disabled}
                   onValueChange={(value) =>
                     updateField(index, {
-                      type: value as SchemaField["type"],
+                      type: value as SchemaField['type'],
                     })
                   }
                   value={field.type}
@@ -150,7 +150,7 @@ export function SchemaBuilder({
               </div>
             </div>
 
-            {field.type === "array" && (
+            {field.type === 'array' && (
               <div className="space-y-2">
                 <Label
                   className="ml-1"
@@ -162,10 +162,10 @@ export function SchemaBuilder({
                   disabled={disabled}
                   onValueChange={(value) =>
                     updateField(index, {
-                      itemType: value as SchemaField["itemType"],
+                      itemType: value as SchemaField['itemType'],
                     })
                   }
-                  value={field.itemType || "string"}
+                  value={field.itemType || 'string'}
                 >
                   <SelectTrigger
                     className="w-full"
@@ -183,7 +183,7 @@ export function SchemaBuilder({
               </div>
             )}
 
-            {field.type === "object" && (
+            {field.type === 'object' && (
               <div className="mt-2">
                 <Label className="mb-2 block">Object Properties</Label>
                 <SchemaBuilder
@@ -195,7 +195,7 @@ export function SchemaBuilder({
               </div>
             )}
 
-            {field.type === "array" && field.itemType === "object" && (
+            {field.type === 'array' && field.itemType === 'object' && (
               <div className="mt-2">
                 <Label className="mb-2 block">Array Item Properties</Label>
                 <SchemaBuilder
@@ -218,11 +218,11 @@ export function SchemaBuilder({
                   updateField(index, { description: e.target.value })
                 }
                 placeholder="Description for the AI"
-                value={field.description || ""}
+                value={field.description || ''}
               />
             </div>
           </div>
-        );
+        )
       })}
 
       <Button
@@ -236,5 +236,5 @@ export function SchemaBuilder({
         Add Property
       </Button>
     </div>
-  );
+  )
 }

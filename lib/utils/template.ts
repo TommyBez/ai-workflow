@@ -5,94 +5,94 @@
  */
 
 // Regex constants for performance
-const TEMPLATE_PATTERN = /\{\{([^}]+)\}\}/g;
-const ARRAY_ACCESS_PATTERN = /^([^[]+)\[(\d+)\]$/;
+const TEMPLATE_PATTERN = /\{\{([^}]+)\}\}/g
+const ARRAY_ACCESS_PATTERN = /^([^[]+)\[(\d+)\]$/
 
 export type NodeOutputs = {
   [nodeId: string]: {
-    label: string;
-    data: unknown;
-  };
-};
+    label: string
+    data: unknown
+  }
+}
 
 // Helper function to process new format references (@nodeId:DisplayName)
 function processNewFormatReference(
   trimmed: string,
   nodeOutputs: NodeOutputs,
-  match: string
+  match: string,
 ): string {
-  const withoutAt = trimmed.substring(1);
-  const colonIndex = withoutAt.indexOf(":");
+  const withoutAt = trimmed.substring(1)
+  const colonIndex = withoutAt.indexOf(':')
 
   if (colonIndex === -1) {
-    return match;
+    return match
   }
 
-  const nodeId = withoutAt.substring(0, colonIndex);
-  const rest = withoutAt.substring(colonIndex + 1);
-  const dotIndex = rest.indexOf(".");
-  const fieldPath = dotIndex !== -1 ? rest.substring(dotIndex + 1) : "";
+  const nodeId = withoutAt.substring(0, colonIndex)
+  const rest = withoutAt.substring(colonIndex + 1)
+  const dotIndex = rest.indexOf('.')
+  const fieldPath = dotIndex !== -1 ? rest.substring(dotIndex + 1) : ''
 
   if (!fieldPath) {
-    const nodeOutput = nodeOutputs[nodeId];
+    const nodeOutput = nodeOutputs[nodeId]
     if (nodeOutput) {
-      return formatValue(nodeOutput.data);
+      return formatValue(nodeOutput.data)
     }
-    return match;
+    return match
   }
 
-  const value = resolveFieldPath(nodeOutputs[nodeId]?.data, fieldPath);
+  const value = resolveFieldPath(nodeOutputs[nodeId]?.data, fieldPath)
   if (value !== undefined && value !== null) {
-    return formatValue(value);
+    return formatValue(value)
   }
 
-  return match;
+  return match
 }
 
 // Helper function to process legacy $ references ($nodeId)
 function processLegacyDollarReference(
   trimmed: string,
   nodeOutputs: NodeOutputs,
-  match: string
+  match: string,
 ): string {
-  const withoutDollar = trimmed.substring(1);
+  const withoutDollar = trimmed.substring(1)
 
-  if (!(withoutDollar.includes(".") || withoutDollar.includes("["))) {
-    const nodeOutput = nodeOutputs[withoutDollar];
+  if (!(withoutDollar.includes('.') || withoutDollar.includes('['))) {
+    const nodeOutput = nodeOutputs[withoutDollar]
     if (nodeOutput) {
-      return formatValue(nodeOutput.data);
+      return formatValue(nodeOutput.data)
     }
-    return match;
+    return match
   }
 
-  const value = resolveExpressionById(withoutDollar, nodeOutputs);
+  const value = resolveExpressionById(withoutDollar, nodeOutputs)
   if (value !== undefined && value !== null) {
-    return formatValue(value);
+    return formatValue(value)
   }
 
-  return match;
+  return match
 }
 
 // Helper function to process legacy label references
 function processLegacyLabelReference(
   trimmed: string,
   nodeOutputs: NodeOutputs,
-  match: string
+  match: string,
 ): string {
-  if (!(trimmed.includes(".") || trimmed.includes("["))) {
-    const nodeOutput = findNodeOutputByLabel(trimmed, nodeOutputs);
+  if (!(trimmed.includes('.') || trimmed.includes('['))) {
+    const nodeOutput = findNodeOutputByLabel(trimmed, nodeOutputs)
     if (nodeOutput) {
-      return formatValue(nodeOutput.data);
+      return formatValue(nodeOutput.data)
     }
-    return match;
+    return match
   }
 
-  const value = resolveExpression(trimmed, nodeOutputs);
+  const value = resolveExpression(trimmed, nodeOutputs)
   if (value !== undefined && value !== null) {
-    return formatValue(value);
+    return formatValue(value)
   }
 
-  return match;
+  return match
 }
 
 /**
@@ -106,26 +106,26 @@ function processLegacyLabelReference(
  */
 export function processTemplate(
   template: string,
-  nodeOutputs: NodeOutputs
+  nodeOutputs: NodeOutputs,
 ): string {
-  if (!template || typeof template !== "string") {
-    return template;
+  if (!template || typeof template !== 'string') {
+    return template
   }
 
   return template.replace(TEMPLATE_PATTERN, (match, expression) => {
-    const trimmed = expression.trim();
+    const trimmed = expression.trim()
 
-    let result: string;
-    if (trimmed.startsWith("@")) {
-      result = processNewFormatReference(trimmed, nodeOutputs, match);
-    } else if (trimmed.startsWith("$")) {
-      result = processLegacyDollarReference(trimmed, nodeOutputs, match);
+    let result: string
+    if (trimmed.startsWith('@')) {
+      result = processNewFormatReference(trimmed, nodeOutputs, match)
+    } else if (trimmed.startsWith('$')) {
+      result = processLegacyDollarReference(trimmed, nodeOutputs, match)
     } else {
-      result = processLegacyLabelReference(trimmed, nodeOutputs, match);
+      result = processLegacyLabelReference(trimmed, nodeOutputs, match)
     }
 
-    return result;
-  });
+    return result
+  })
 }
 
 /**
@@ -133,28 +133,28 @@ export function processTemplate(
  */
 export function processConfigTemplates(
   config: Record<string, unknown>,
-  nodeOutputs: NodeOutputs
+  nodeOutputs: NodeOutputs,
 ): Record<string, unknown> {
-  const processed: Record<string, unknown> = {};
+  const processed: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(config)) {
-    if (typeof value === "string") {
-      processed[key] = processTemplate(value, nodeOutputs);
+    if (typeof value === 'string') {
+      processed[key] = processTemplate(value, nodeOutputs)
     } else if (
-      typeof value === "object" &&
+      typeof value === 'object' &&
       value !== null &&
       !Array.isArray(value)
     ) {
       processed[key] = processConfigTemplates(
         value as Record<string, unknown>,
-        nodeOutputs
-      );
+        nodeOutputs,
+      )
     } else {
-      processed[key] = value;
+      processed[key] = value
     }
   }
 
-  return processed;
+  return processed
 }
 
 /**
@@ -162,43 +162,43 @@ export function processConfigTemplates(
  */
 function resolveFieldPath(data: unknown, fieldPath: string): unknown {
   if (!data) {
-    return;
+    return
   }
 
-  const parts = fieldPath.split(".");
-  let current: unknown = data;
+  const parts = fieldPath.split('.')
+  let current: unknown = data
 
   for (const part of parts) {
-    const trimmedPart = part.trim();
+    const trimmedPart = part.trim()
 
     if (!trimmedPart) {
-      continue;
+      continue
     }
 
     // Handle array access like "items[0]"
-    const arrayMatch = trimmedPart.match(ARRAY_ACCESS_PATTERN);
+    const arrayMatch = trimmedPart.match(ARRAY_ACCESS_PATTERN)
     if (arrayMatch) {
-      const [, field, index] = arrayMatch;
-      const fieldValue = (current as Record<string, unknown>)?.[field];
+      const [, field, index] = arrayMatch
+      const fieldValue = (current as Record<string, unknown>)?.[field]
       if (Array.isArray(fieldValue)) {
-        current = fieldValue[Number.parseInt(index, 10)];
+        current = fieldValue[Number.parseInt(index, 10)]
       } else {
-        current = undefined;
+        current = undefined
       }
     } else if (Array.isArray(current)) {
       // If current is an array and we're trying to access a field,
       // map over the array and extract that field from each element
-      current = current.map((item) => item?.[trimmedPart]);
+      current = current.map((item) => item?.[trimmedPart])
     } else {
-      current = (current as Record<string, unknown>)?.[trimmedPart];
+      current = (current as Record<string, unknown>)?.[trimmedPart]
     }
 
     if (current === undefined || current === null) {
-      return;
+      return
     }
   }
 
-  return current;
+  return current
 }
 
 /**
@@ -206,17 +206,17 @@ function resolveFieldPath(data: unknown, fieldPath: string): unknown {
  */
 function findNodeOutputByLabel(
   label: string,
-  nodeOutputs: NodeOutputs
+  nodeOutputs: NodeOutputs,
 ): { label: string; data: unknown } | undefined {
-  const normalizedLabel = label.toLowerCase().trim();
+  const normalizedLabel = label.toLowerCase().trim()
 
   for (const output of Object.values(nodeOutputs)) {
     if (output.label.toLowerCase().trim() === normalizedLabel) {
-      return output;
+      return output
     }
   }
 
-  return;
+  return
 }
 
 /**
@@ -224,60 +224,58 @@ function findNodeOutputByLabel(
  */
 function resolveExpressionById(
   expression: string,
-  nodeOutputs: NodeOutputs
+  nodeOutputs: NodeOutputs,
 ): unknown {
   // Split by dots, but handle array brackets
-  const parts = expression.split(".");
+  const parts = expression.split('.')
 
   if (parts.length === 0) {
-    return;
+    return
   }
 
   // First part is the node ID
-  const nodeId = parts[0].trim();
-  const nodeOutput = nodeOutputs[nodeId];
+  const nodeId = parts[0].trim()
+  const nodeOutput = nodeOutputs[nodeId]
 
   if (!nodeOutput) {
-    return;
+    return
   }
 
   // Start with the node's data
-  let current: unknown = nodeOutput.data;
+  let current: unknown = nodeOutput.data
 
   // Navigate through remaining parts
   for (let i = 1; i < parts.length; i++) {
-    const part = parts[i].trim();
+    const part = parts[i].trim()
 
     if (!part) {
-      continue;
+      continue
     }
 
     // Handle array access like "items[0]"
-    const arrayMatch = part.match(ARRAY_ACCESS_PATTERN);
+    const arrayMatch = part.match(ARRAY_ACCESS_PATTERN)
     if (arrayMatch) {
-      const [, field, index] = arrayMatch;
-      const fieldValue = (current as Record<string, unknown>)?.[field];
+      const [, field, index] = arrayMatch
+      const fieldValue = (current as Record<string, unknown>)?.[field]
       if (Array.isArray(fieldValue)) {
-        current = fieldValue[Number.parseInt(index, 10)];
+        current = fieldValue[Number.parseInt(index, 10)]
       } else {
-        current = undefined;
+        current = undefined
       }
     } else if (Array.isArray(current)) {
       // If current is an array and we're trying to access a field,
       // map over the array and extract that field from each element
-      current = current.map(
-        (item) => (item as Record<string, unknown>)?.[part]
-      );
+      current = current.map((item) => (item as Record<string, unknown>)?.[part])
     } else {
-      current = (current as Record<string, unknown>)?.[part];
+      current = (current as Record<string, unknown>)?.[part]
     }
 
     if (current === undefined || current === null) {
-      return;
+      return
     }
   }
 
-  return current;
+  return current
 }
 
 /**
@@ -285,60 +283,58 @@ function resolveExpressionById(
  */
 function resolveExpression(
   expression: string,
-  nodeOutputs: NodeOutputs
+  nodeOutputs: NodeOutputs,
 ): unknown {
   // Split by dots, but handle array brackets
-  const parts = expression.split(".");
+  const parts = expression.split('.')
 
   if (parts.length === 0) {
-    return;
+    return
   }
 
   // First part is the node label
-  const nodeLabel = parts[0].trim();
-  const nodeOutput = findNodeOutputByLabel(nodeLabel, nodeOutputs);
+  const nodeLabel = parts[0].trim()
+  const nodeOutput = findNodeOutputByLabel(nodeLabel, nodeOutputs)
 
   if (!nodeOutput) {
-    return;
+    return
   }
 
   // Start with the node's data
-  let current: unknown = nodeOutput.data;
+  let current: unknown = nodeOutput.data
 
   // Navigate through remaining parts
   for (let i = 1; i < parts.length; i++) {
-    const part = parts[i].trim();
+    const part = parts[i].trim()
 
     if (!part) {
-      continue;
+      continue
     }
 
     // Handle array access like "items[0]"
-    const arrayMatch = part.match(ARRAY_ACCESS_PATTERN);
+    const arrayMatch = part.match(ARRAY_ACCESS_PATTERN)
     if (arrayMatch) {
-      const [, field, index] = arrayMatch;
-      const fieldValue = (current as Record<string, unknown>)?.[field];
+      const [, field, index] = arrayMatch
+      const fieldValue = (current as Record<string, unknown>)?.[field]
       if (Array.isArray(fieldValue)) {
-        current = fieldValue[Number.parseInt(index, 10)];
+        current = fieldValue[Number.parseInt(index, 10)]
       } else {
-        current = undefined;
+        current = undefined
       }
     } else if (Array.isArray(current)) {
       // If current is an array and we're trying to access a field,
       // map over the array and extract that field from each element
-      current = current.map(
-        (item) => (item as Record<string, unknown>)?.[part]
-      );
+      current = current.map((item) => (item as Record<string, unknown>)?.[part])
     } else {
-      current = (current as Record<string, unknown>)?.[part];
+      current = (current as Record<string, unknown>)?.[part]
     }
 
     if (current === undefined || current === null) {
-      return;
+      return
     }
   }
 
-  return current;
+  return current
 }
 
 /**
@@ -346,45 +342,45 @@ function resolveExpression(
  */
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) {
-    return "";
+    return ''
   }
 
-  if (typeof value === "string") {
-    return value;
+  if (typeof value === 'string') {
+    return value
   }
 
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value);
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
   }
 
   if (Array.isArray(value)) {
     // Format arrays as comma-separated values
-    return value.map(formatValue).join(", ");
+    return value.map(formatValue).join(', ')
   }
 
-  if (typeof value === "object") {
+  if (typeof value === 'object') {
     // For objects, try to find a meaningful representation
-    const obj = value as Record<string, unknown>;
+    const obj = value as Record<string, unknown>
 
     // Common fields to check for meaningful representation
     if (obj.title) {
-      return String(obj.title);
+      return String(obj.title)
     }
     if (obj.name) {
-      return String(obj.name);
+      return String(obj.name)
     }
     if (obj.id) {
-      return String(obj.id);
+      return String(obj.id)
     }
     if (obj.message) {
-      return String(obj.message);
+      return String(obj.message)
     }
 
     // Otherwise return JSON
-    return JSON.stringify(value, null, 2);
+    return JSON.stringify(value, null, 2)
   }
 
-  return String(value);
+  return String(value)
 }
 
 /**
@@ -392,72 +388,72 @@ function formatValue(value: unknown): string {
  * Converts {{@nodeId:DisplayName.field}} to just show DisplayName.field
  */
 export function formatTemplateForDisplay(template: string): string {
-  if (!template || typeof template !== "string") {
-    return template;
+  if (!template || typeof template !== 'string') {
+    return template
   }
 
   // Match {{@nodeId:DisplayName...}} patterns and show only DisplayName part
   return template.replace(
     /\{\{@[^:]+:([^}]+)\}\}/g,
-    (_match, rest) => `{{${rest}}}`
-  );
+    (_match, rest) => `{{${rest}}}`,
+  )
 }
 
 /**
  * Check if a string contains template variables
  */
 export function hasTemplateVariables(str: string): boolean {
-  return /\{\{[^}]+\}\}/g.test(str);
+  return /\{\{[^}]+\}\}/g.test(str)
 }
 export function extractTemplateVariables(template: string): string[] {
-  if (!template || typeof template !== "string") {
-    return [];
+  if (!template || typeof template !== 'string') {
+    return []
   }
 
-  const pattern = /\{\{([^}]+)\}\}/g;
-  const variables: string[] = [];
+  const pattern = /\{\{([^}]+)\}\}/g
+  const variables: string[] = []
 
   for (const match of template.matchAll(pattern)) {
-    variables.push(match[1].trim());
+    variables.push(match[1].trim())
   }
 
-  return variables;
+  return variables
 }
 
 /**
  * Get all available fields from node outputs for autocomplete/suggestions
  */
 export function getAvailableFields(nodeOutputs: NodeOutputs): Array<{
-  nodeLabel: string;
-  field: string;
-  path: string;
-  sample?: unknown;
+  nodeLabel: string
+  field: string
+  path: string
+  sample?: unknown
 }> {
   const fields: Array<{
-    nodeLabel: string;
-    field: string;
-    path: string;
-    sample?: unknown;
-  }> = [];
+    nodeLabel: string
+    field: string
+    path: string
+    sample?: unknown
+  }> = []
 
   for (const output of Object.values(nodeOutputs)) {
     // Add the whole node
     fields.push({
       nodeLabel: output.label,
-      field: "",
+      field: '',
       path: `{{${output.label}}}`,
       sample: output.data,
-    });
+    })
 
     // Add individual fields if data is an object
-    if (output.data && typeof output.data === "object") {
+    if (output.data && typeof output.data === 'object') {
       extractFields(output.data, output.label, fields, {
         currentPath: `{{${output.label}`,
-      });
+      })
     }
   }
 
-  return fields;
+  return fields
 }
 
 /**
@@ -467,40 +463,40 @@ function extractFields(
   obj: Record<string, unknown> | unknown,
   nodeLabel: string,
   fields: Array<{
-    nodeLabel: string;
-    field: string;
-    path: string;
-    sample?: unknown;
+    nodeLabel: string
+    field: string
+    path: string
+    sample?: unknown
   }>,
   options: {
-    currentPath: string;
-    maxDepth?: number;
-    currentDepth?: number;
-  }
+    currentPath: string
+    maxDepth?: number
+    currentDepth?: number
+  },
 ): void {
-  const { currentPath, maxDepth = 3, currentDepth = 0 } = options;
+  const { currentPath, maxDepth = 3, currentDepth = 0 } = options
 
-  if (currentDepth >= maxDepth || !obj || typeof obj !== "object") {
-    return;
+  if (currentDepth >= maxDepth || !obj || typeof obj !== 'object') {
+    return
   }
 
   for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
-    const fieldPath = `${currentPath}.${key}}}`;
+    const fieldPath = `${currentPath}.${key}}}`
 
     fields.push({
       nodeLabel,
       field: key,
       path: fieldPath,
       sample: value,
-    });
+    })
 
     // Recurse for nested objects (but not arrays)
-    if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
       extractFields(value, nodeLabel, fields, {
         currentPath: `${currentPath}.${key}`,
         maxDepth,
         currentDepth: currentDepth + 1,
-      });
+      })
     }
   }
 }

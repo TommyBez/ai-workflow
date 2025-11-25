@@ -1,6 +1,6 @@
-"use client";
+'use client'
 
-import { useAtom } from "jotai";
+import { useAtom } from 'jotai'
 import {
   Check,
   ChevronDown,
@@ -10,48 +10,48 @@ import {
   Loader2,
   Play,
   X,
-} from "lucide-react";
-import type { JSX } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "@/lib/api-client";
-import { cn } from "@/lib/utils";
-import { getRelativeTime } from "@/lib/utils/time";
+} from 'lucide-react'
+import type { JSX } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api } from '@/lib/api-client'
+import { cn } from '@/lib/utils'
+import { getRelativeTime } from '@/lib/utils/time'
 import {
   currentWorkflowIdAtom,
   selectedExecutionIdAtom,
-} from "@/lib/workflow-store";
-import { Button } from "../ui/button";
-import { Spinner } from "../ui/spinner";
+} from '@/lib/workflow-store'
+import { Button } from '../ui/button'
+import { Spinner } from '../ui/spinner'
 
 type ExecutionLog = {
-  id: string;
-  nodeId: string;
-  nodeName: string;
-  nodeType: string;
-  status: "pending" | "running" | "success" | "error";
-  startedAt: Date;
-  completedAt: Date | null;
-  duration: string | null;
-  input?: unknown;
-  output?: unknown;
-  error: string | null;
-};
+  id: string
+  nodeId: string
+  nodeName: string
+  nodeType: string
+  status: 'pending' | 'running' | 'success' | 'error'
+  startedAt: Date
+  completedAt: Date | null
+  duration: string | null
+  input?: unknown
+  output?: unknown
+  error: string | null
+}
 
 type WorkflowExecution = {
-  id: string;
-  workflowId: string;
-  status: "pending" | "running" | "success" | "error" | "cancelled";
-  startedAt: Date;
-  completedAt: Date | null;
-  duration: string | null;
-  error: string | null;
-};
+  id: string
+  workflowId: string
+  status: 'pending' | 'running' | 'success' | 'error' | 'cancelled'
+  startedAt: Date
+  completedAt: Date | null
+  duration: string | null
+  error: string | null
+}
 
 type WorkflowRunsProps = {
-  isActive?: boolean;
-  onRefreshRef?: React.MutableRefObject<(() => Promise<void>) | null>;
-  onStartRun?: (executionId: string) => void;
-};
+  isActive?: boolean
+  onRefreshRef?: React.MutableRefObject<(() => Promise<void>) | null>
+  onStartRun?: (executionId: string) => void
+}
 
 // Component for rendering individual execution log entries
 function ExecutionLogEntry({
@@ -63,40 +63,40 @@ function ExecutionLogEntry({
   isFirst,
   isLast,
 }: {
-  log: ExecutionLog;
-  isExpanded: boolean;
-  onToggle: () => void;
-  getStatusIcon: (status: string) => JSX.Element;
-  getStatusDotClass: (status: string) => string;
-  isFirst: boolean;
-  isLast: boolean;
+  log: ExecutionLog
+  isExpanded: boolean
+  onToggle: () => void
+  getStatusIcon: (status: string) => JSX.Element
+  getStatusDotClass: (status: string) => string
+  isFirst: boolean
+  isLast: boolean
 }) {
-  const [copiedInput, setCopiedInput] = useState(false);
-  const [copiedOutput, setCopiedOutput] = useState(false);
-  const [copiedError, setCopiedError] = useState(false);
+  const [copiedInput, setCopiedInput] = useState(false)
+  const [copiedOutput, setCopiedOutput] = useState(false)
+  const [copiedError, setCopiedError] = useState(false)
 
   const copyToClipboard = async (
     data: unknown,
-    type: "input" | "output" | "error"
+    type: 'input' | 'output' | 'error',
   ) => {
     try {
       const text =
-        type === "error" ? String(data) : JSON.stringify(data, null, 2);
-      await navigator.clipboard.writeText(text);
-      if (type === "input") {
-        setCopiedInput(true);
-        setTimeout(() => setCopiedInput(false), 2000);
-      } else if (type === "output") {
-        setCopiedOutput(true);
-        setTimeout(() => setCopiedOutput(false), 2000);
+        type === 'error' ? String(data) : JSON.stringify(data, null, 2)
+      await navigator.clipboard.writeText(text)
+      if (type === 'input') {
+        setCopiedInput(true)
+        setTimeout(() => setCopiedInput(false), 2000)
+      } else if (type === 'output') {
+        setCopiedOutput(true)
+        setTimeout(() => setCopiedOutput(false), 2000)
       } else {
-        setCopiedError(true);
-        setTimeout(() => setCopiedError(false), 2000);
+        setCopiedError(true)
+        setTimeout(() => setCopiedError(false), 2000)
       }
     } catch (error) {
-      console.error("Failed to copy:", error);
+      console.error('Failed to copy:', error)
     }
-  };
+  }
 
   return (
     <div className="relative flex gap-3" key={log.id}>
@@ -107,8 +107,8 @@ function ExecutionLogEntry({
         )}
         <div
           className={cn(
-            "z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-0",
-            getStatusDotClass(log.status)
+            'z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-0',
+            getStatusDotClass(log.status),
           )}
         >
           {getStatusIcon(log.status)}
@@ -161,8 +161,8 @@ function ExecutionLogEntry({
                   <Button
                     className="h-7 px-2"
                     onClick={(e) => {
-                      e.stopPropagation();
-                      copyToClipboard(log.input, "input");
+                      e.stopPropagation()
+                      copyToClipboard(log.input, 'input')
                     }}
                     size="sm"
                     type="button"
@@ -189,8 +189,8 @@ function ExecutionLogEntry({
                   <Button
                     className="h-7 px-2"
                     onClick={(e) => {
-                      e.stopPropagation();
-                      copyToClipboard(log.output, "output");
+                      e.stopPropagation()
+                      copyToClipboard(log.output, 'output')
                     }}
                     size="sm"
                     type="button"
@@ -217,8 +217,8 @@ function ExecutionLogEntry({
                   <Button
                     className="h-7 px-2"
                     onClick={(e) => {
-                      e.stopPropagation();
-                      copyToClipboard(log.error, "error");
+                      e.stopPropagation()
+                      copyToClipboard(log.error, 'error')
                     }}
                     size="sm"
                     type="button"
@@ -245,7 +245,7 @@ function ExecutionLogEntry({
         )}
       </div>
     </div>
-  );
+  )
 }
 
 export function WorkflowRuns({
@@ -253,75 +253,75 @@ export function WorkflowRuns({
   onRefreshRef,
   onStartRun,
 }: WorkflowRunsProps) {
-  const [currentWorkflowId] = useAtom(currentWorkflowIdAtom);
+  const [currentWorkflowId] = useAtom(currentWorkflowIdAtom)
   const [selectedExecutionId, setSelectedExecutionId] = useAtom(
-    selectedExecutionIdAtom
-  );
-  const [executions, setExecutions] = useState<WorkflowExecution[]>([]);
-  const [logs, setLogs] = useState<Record<string, ExecutionLog[]>>({});
-  const [expandedRuns, setExpandedRuns] = useState<Set<string>>(new Set());
-  const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+    selectedExecutionIdAtom,
+  )
+  const [executions, setExecutions] = useState<WorkflowExecution[]>([])
+  const [logs, setLogs] = useState<Record<string, ExecutionLog[]>>({})
+  const [expandedRuns, setExpandedRuns] = useState<Set<string>>(new Set())
+  const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set())
+  const [loading, setLoading] = useState(true)
 
   // Track which execution we've already auto-expanded to prevent loops
-  const autoExpandedExecutionRef = useRef<string | null>(null);
+  const autoExpandedExecutionRef = useRef<string | null>(null)
 
   const loadExecutions = useCallback(
     async (showLoading = true) => {
       if (!currentWorkflowId) {
-        setLoading(false);
-        return;
+        setLoading(false)
+        return
       }
 
       try {
         if (showLoading) {
-          setLoading(true);
+          setLoading(true)
         }
-        const data = await api.workflow.getExecutions(currentWorkflowId);
-        setExecutions(data as WorkflowExecution[]);
+        const data = await api.workflow.getExecutions(currentWorkflowId)
+        setExecutions(data as WorkflowExecution[])
       } catch (error) {
-        console.error("Failed to load executions:", error);
-        setExecutions([]);
+        console.error('Failed to load executions:', error)
+        setExecutions([])
       } finally {
         if (showLoading) {
-          setLoading(false);
+          setLoading(false)
         }
       }
     },
-    [currentWorkflowId]
-  );
+    [currentWorkflowId],
+  )
 
   // Expose refresh function via ref
   useEffect(() => {
     if (onRefreshRef) {
-      onRefreshRef.current = () => loadExecutions(false);
+      onRefreshRef.current = () => loadExecutions(false)
     }
-  }, [loadExecutions, onRefreshRef]);
+  }, [loadExecutions, onRefreshRef])
 
   useEffect(() => {
-    loadExecutions();
-  }, [loadExecutions]);
+    loadExecutions()
+  }, [loadExecutions])
 
   // Helper function to map node IDs to labels
   const mapNodeLabels = useCallback(
     (
       logEntries: Array<{
-        id: string;
-        executionId: string;
-        nodeId: string;
-        nodeName: string;
-        nodeType: string;
-        status: "pending" | "running" | "success" | "error";
-        input: unknown;
-        output: unknown;
-        error: string | null;
-        startedAt: Date;
-        completedAt: Date | null;
-        duration: string | null;
+        id: string
+        executionId: string
+        nodeId: string
+        nodeName: string
+        nodeType: string
+        status: 'pending' | 'running' | 'success' | 'error'
+        input: unknown
+        output: unknown
+        error: string | null
+        startedAt: Date
+        completedAt: Date | null
+        duration: string | null
       }>,
       _workflow?: {
-        nodes: unknown;
-      }
+        nodes: unknown
+      },
     ): ExecutionLog[] =>
       logEntries.map((log) => ({
         id: log.id,
@@ -336,157 +336,157 @@ export function WorkflowRuns({
         output: log.output,
         error: log.error,
       })),
-    []
-  );
+    [],
+  )
 
   const loadExecutionLogs = useCallback(
     async (executionId: string) => {
       try {
-        const data = await api.workflow.getExecutionLogs(executionId);
-        const mappedLogs = mapNodeLabels(data.logs, data.execution.workflow);
+        const data = await api.workflow.getExecutionLogs(executionId)
+        const mappedLogs = mapNodeLabels(data.logs, data.execution.workflow)
         setLogs((prev) => ({
           ...prev,
           [executionId]: mappedLogs,
-        }));
+        }))
       } catch (error) {
-        console.error("Failed to load execution logs:", error);
-        setLogs((prev) => ({ ...prev, [executionId]: [] }));
+        console.error('Failed to load execution logs:', error)
+        setLogs((prev) => ({ ...prev, [executionId]: [] }))
       }
     },
-    [mapNodeLabels]
-  );
+    [mapNodeLabels],
+  )
 
   // Notify parent when a new execution starts and auto-expand it
   useEffect(() => {
     if (executions.length === 0) {
-      return;
+      return
     }
 
-    const latestExecution = executions[0];
+    const latestExecution = executions[0]
 
     // Check if this is a new running execution that we haven't auto-expanded yet
     if (
-      latestExecution.status === "running" &&
+      latestExecution.status === 'running' &&
       latestExecution.id !== autoExpandedExecutionRef.current
     ) {
       // Mark this execution as auto-expanded
-      autoExpandedExecutionRef.current = latestExecution.id;
+      autoExpandedExecutionRef.current = latestExecution.id
 
       // Auto-select the new running execution
-      setSelectedExecutionId(latestExecution.id);
+      setSelectedExecutionId(latestExecution.id)
 
       // Auto-expand the run
       setExpandedRuns((prev) => {
-        const newExpanded = new Set(prev);
-        newExpanded.add(latestExecution.id);
-        return newExpanded;
-      });
+        const newExpanded = new Set(prev)
+        newExpanded.add(latestExecution.id)
+        return newExpanded
+      })
 
       // Load logs for the new execution
-      loadExecutionLogs(latestExecution.id);
+      loadExecutionLogs(latestExecution.id)
 
       // Notify parent
       if (onStartRun) {
-        onStartRun(latestExecution.id);
+        onStartRun(latestExecution.id)
       }
     }
-  }, [executions, setSelectedExecutionId, loadExecutionLogs, onStartRun]);
+  }, [executions, setSelectedExecutionId, loadExecutionLogs, onStartRun])
 
   // Poll for new executions when tab is active
   useEffect(() => {
     if (!(isActive && currentWorkflowId)) {
-      return;
+      return
     }
 
     const pollExecutions = async () => {
       try {
-        const data = await api.workflow.getExecutions(currentWorkflowId);
-        setExecutions(data as WorkflowExecution[]);
+        const data = await api.workflow.getExecutions(currentWorkflowId)
+        setExecutions(data as WorkflowExecution[])
 
         // Also refresh logs for expanded runs
         for (const executionId of expandedRuns) {
           try {
-            const logsData = await api.workflow.getExecutionLogs(executionId);
+            const logsData = await api.workflow.getExecutionLogs(executionId)
             const mappedLogs = mapNodeLabels(
               logsData.logs,
-              logsData.execution.workflow
-            );
+              logsData.execution.workflow,
+            )
             setLogs((prev) => ({
               ...prev,
               [executionId]: mappedLogs,
-            }));
+            }))
           } catch (error) {
-            console.error(`Failed to refresh logs for ${executionId}:`, error);
+            console.error(`Failed to refresh logs for ${executionId}:`, error)
           }
         }
       } catch (error) {
-        console.error("Failed to poll executions:", error);
+        console.error('Failed to poll executions:', error)
       }
-    };
+    }
 
-    const interval = setInterval(pollExecutions, 2000);
-    return () => clearInterval(interval);
-  }, [isActive, currentWorkflowId, expandedRuns, mapNodeLabels]);
+    const interval = setInterval(pollExecutions, 2000)
+    return () => clearInterval(interval)
+  }, [isActive, currentWorkflowId, expandedRuns, mapNodeLabels])
 
   const toggleRun = async (executionId: string) => {
-    const newExpanded = new Set(expandedRuns);
+    const newExpanded = new Set(expandedRuns)
     if (newExpanded.has(executionId)) {
-      newExpanded.delete(executionId);
+      newExpanded.delete(executionId)
     } else {
-      newExpanded.add(executionId);
+      newExpanded.add(executionId)
       // Load logs when expanding
-      await loadExecutionLogs(executionId);
+      await loadExecutionLogs(executionId)
     }
-    setExpandedRuns(newExpanded);
-  };
+    setExpandedRuns(newExpanded)
+  }
 
   const selectRun = (executionId: string) => {
     // Just select the run without toggling expansion
-    setSelectedExecutionId(executionId);
-  };
+    setSelectedExecutionId(executionId)
+  }
 
   const toggleLog = (logId: string) => {
-    const newExpanded = new Set(expandedLogs);
+    const newExpanded = new Set(expandedLogs)
     if (newExpanded.has(logId)) {
-      newExpanded.delete(logId);
+      newExpanded.delete(logId)
     } else {
-      newExpanded.add(logId);
+      newExpanded.add(logId)
     }
-    setExpandedLogs(newExpanded);
-  };
+    setExpandedLogs(newExpanded)
+  }
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "success":
-        return <Check className="h-3 w-3 text-white" />;
-      case "error":
-        return <X className="h-3 w-3 text-white" />;
-      case "running":
-        return <Loader2 className="h-3 w-3 animate-spin text-white" />;
+      case 'success':
+        return <Check className="h-3 w-3 text-white" />
+      case 'error':
+        return <X className="h-3 w-3 text-white" />
+      case 'running':
+        return <Loader2 className="h-3 w-3 animate-spin text-white" />
       default:
-        return <Clock className="h-3 w-3 text-white" />;
+        return <Clock className="h-3 w-3 text-white" />
     }
-  };
+  }
 
   const getStatusDotClass = (status: string) => {
     switch (status) {
-      case "success":
-        return "bg-green-600";
-      case "error":
-        return "bg-red-600";
-      case "running":
-        return "bg-blue-600";
+      case 'success':
+        return 'bg-green-600'
+      case 'error':
+        return 'bg-red-600'
+      case 'running':
+        return 'bg-blue-600'
       default:
-        return "bg-muted-foreground";
+        return 'bg-muted-foreground'
     }
-  };
+  }
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
         <Spinner />
       </div>
-    );
+    )
   }
 
   if (executions.length === 0) {
@@ -500,27 +500,27 @@ export function WorkflowRuns({
           Execute your workflow to see runs here
         </div>
       </div>
-    );
+    )
   }
 
   return (
     <div className="space-y-3">
       {executions.map((execution, index) => {
-        const isExpanded = expandedRuns.has(execution.id);
-        const isSelected = selectedExecutionId === execution.id;
+        const isExpanded = expandedRuns.has(execution.id)
+        const isSelected = selectedExecutionId === execution.id
         const executionLogs = (logs[execution.id] || []).sort((a, b) => {
           // Sort by startedAt to ensure first to last order
           return (
             new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime()
-          );
-        });
+          )
+        })
 
         return (
           <div
             className={cn(
-              "overflow-hidden rounded-lg border bg-card transition-all",
+              'overflow-hidden rounded-lg border bg-card transition-all',
               isSelected &&
-                "ring-2 ring-primary ring-offset-2 ring-offset-background"
+                'ring-2 ring-primary ring-offset-2 ring-offset-background',
             )}
             key={execution.id}
           >
@@ -532,8 +532,8 @@ export function WorkflowRuns({
               >
                 <div
                   className={cn(
-                    "flex size-5 items-center justify-center rounded-full border-0",
-                    getStatusDotClass(execution.status)
+                    'flex size-5 items-center justify-center rounded-full border-0',
+                    getStatusDotClass(execution.status),
                   )}
                 >
                   {getStatusIcon(execution.status)}
@@ -566,8 +566,8 @@ export function WorkflowRuns({
                     <>
                       <span>•</span>
                       <span>
-                        {executionLogs.length}{" "}
-                        {executionLogs.length === 1 ? "step" : "steps"}
+                        {executionLogs.length}{' '}
+                        {executionLogs.length === 1 ? 'step' : 'steps'}
                       </span>
                     </>
                   )}
@@ -612,8 +612,8 @@ export function WorkflowRuns({
               </div>
             )}
           </div>
-        );
+        )
       })}
     </div>
-  );
+  )
 }

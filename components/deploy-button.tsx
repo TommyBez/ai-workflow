@@ -1,7 +1,7 @@
-"use client";
+'use client'
 
-import { Button } from "@/components/ui/button";
-import { VERCEL_DEPLOY_URL } from "@/lib/constants";
+import { Button } from '@/components/ui/button'
+import { VERCEL_DEPLOY_URL } from '@/lib/constants'
 
 export function DeployButton() {
   return (
@@ -25,5 +25,5 @@ export function DeployButton() {
         <span className="hidden text-sm sm:inline">Deploy Your Own</span>
       </a>
     </Button>
-  );
+  )
 }

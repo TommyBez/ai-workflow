@@ -1,4 +1,4 @@
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import {
   Copy,
   Eraser,
@@ -6,9 +6,9 @@ import {
   MenuIcon,
   RefreshCw,
   Trash2,
-} from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+} from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,13 +18,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { CodeEditor } from "@/components/ui/code-editor";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { api } from "@/lib/api-client";
-import { generateWorkflowCode } from "@/lib/workflow-codegen";
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { CodeEditor } from '@/components/ui/code-editor'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { api } from '@/lib/api-client'
+import { generateWorkflowCode } from '@/lib/workflow-codegen'
 import {
   currentWorkflowIdAtom,
   currentWorkflowNameAtom,
@@ -40,22 +40,22 @@ import {
   showClearDialogAtom,
   showDeleteDialogAtom,
   updateNodeDataAtom,
-} from "@/lib/workflow-store";
-import { Panel } from "../ai-elements/panel";
-import { IntegrationsDialog } from "../settings/integrations-dialog";
-import { Drawer, DrawerContent, DrawerTrigger } from "../ui/drawer";
-import { IntegrationSelector } from "../ui/integration-selector";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { ActionConfig } from "./config/action-config";
-import { ActionGrid } from "./config/action-grid";
-import { ConditionConfig } from "./config/condition-config";
-import { TriggerConfig } from "./config/trigger-config";
-import { generateNodeCode } from "./utils/code-generators";
-import { WorkflowRuns } from "./workflow-runs";
+} from '@/lib/workflow-store'
+import { Panel } from '../ai-elements/panel'
+import { IntegrationsDialog } from '../settings/integrations-dialog'
+import { Drawer, DrawerContent, DrawerTrigger } from '../ui/drawer'
+import { IntegrationSelector } from '../ui/integration-selector'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
+import { ActionConfig } from './config/action-config'
+import { ActionGrid } from './config/action-grid'
+import { ConditionConfig } from './config/condition-config'
+import { TriggerConfig } from './config/trigger-config'
+import { generateNodeCode } from './utils/code-generators'
+import { WorkflowRuns } from './workflow-runs'
 
 // Regex constants
-const NON_ALPHANUMERIC_REGEX = /[^a-zA-Z0-9\s]/g;
-const WORD_SPLIT_REGEX = /\s+/;
+const NON_ALPHANUMERIC_REGEX = /[^a-zA-Z0-9\s]/g
+const WORD_SPLIT_REGEX = /\s+/
 
 // Multi-selection panel component
 const MultiSelectionPanel = ({
@@ -63,29 +63,29 @@ const MultiSelectionPanel = ({
   selectedEdges,
   onDelete,
 }: {
-  selectedNodes: { id: string; selected?: boolean }[];
-  selectedEdges: { id: string; selected?: boolean }[];
-  onDelete: () => void;
+  selectedNodes: { id: string; selected?: boolean }[]
+  selectedEdges: { id: string; selected?: boolean }[]
+  onDelete: () => void
 }) => {
-  const [showDeleteAlert, setShowDeleteAlert] = useState(false);
+  const [showDeleteAlert, setShowDeleteAlert] = useState(false)
 
-  const nodeText = selectedNodes.length === 1 ? "node" : "nodes";
-  const edgeText = selectedEdges.length === 1 ? "line" : "lines";
-  const selectionParts: string[] = [];
+  const nodeText = selectedNodes.length === 1 ? 'node' : 'nodes'
+  const edgeText = selectedEdges.length === 1 ? 'line' : 'lines'
+  const selectionParts: string[] = []
 
   if (selectedNodes.length > 0) {
-    selectionParts.push(`${selectedNodes.length} ${nodeText}`);
+    selectionParts.push(`${selectedNodes.length} ${nodeText}`)
   }
   if (selectedEdges.length > 0) {
-    selectionParts.push(`${selectedEdges.length} ${edgeText}`);
+    selectionParts.push(`${selectedEdges.length} ${edgeText}`)
   }
 
-  const selectionText = selectionParts.join(" and ");
+  const selectionText = selectionParts.join(' and ')
 
   const handleDelete = () => {
-    onDelete();
-    setShowDeleteAlert(false);
-  };
+    onDelete()
+    setShowDeleteAlert(false)
+  }
 
   return (
     <>
@@ -128,124 +128,124 @@ const MultiSelectionPanel = ({
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-};
+  )
+}
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Complex UI logic with multiple conditions
 export const PanelInner = () => {
-  const [selectedNodeId] = useAtom(selectedNodeAtom);
-  const [selectedEdgeId] = useAtom(selectedEdgeAtom);
-  const [nodes] = useAtom(nodesAtom);
-  const edges = useAtomValue(edgesAtom);
-  const [isGenerating] = useAtom(isGeneratingAtom);
-  const [currentWorkflowId] = useAtom(currentWorkflowIdAtom);
+  const [selectedNodeId] = useAtom(selectedNodeAtom)
+  const [selectedEdgeId] = useAtom(selectedEdgeAtom)
+  const [nodes] = useAtom(nodesAtom)
+  const edges = useAtomValue(edgesAtom)
+  const [isGenerating] = useAtom(isGeneratingAtom)
+  const [currentWorkflowId] = useAtom(currentWorkflowIdAtom)
   const [currentWorkflowName, setCurrentWorkflowName] = useAtom(
-    currentWorkflowNameAtom
-  );
-  const updateNodeData = useSetAtom(updateNodeDataAtom);
-  const deleteNode = useSetAtom(deleteNodeAtom);
-  const deleteEdge = useSetAtom(deleteEdgeAtom);
-  const deleteSelectedItems = useSetAtom(deleteSelectedItemsAtom);
-  const setShowClearDialog = useSetAtom(showClearDialogAtom);
-  const setShowDeleteDialog = useSetAtom(showDeleteDialogAtom);
-  const [showDeleteNodeAlert, setShowDeleteNodeAlert] = useState(false);
-  const [showDeleteEdgeAlert, setShowDeleteEdgeAlert] = useState(false);
-  const [showDeleteRunsAlert, setShowDeleteRunsAlert] = useState(false);
-  const [showIntegrationsDialog, setShowIntegrationsDialog] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useAtom(propertiesPanelActiveTabAtom);
-  const refreshRunsRef = useRef<(() => Promise<void>) | null>(null);
-  const selectedNode = nodes.find((node) => node.id === selectedNodeId);
-  const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId);
+    currentWorkflowNameAtom,
+  )
+  const updateNodeData = useSetAtom(updateNodeDataAtom)
+  const deleteNode = useSetAtom(deleteNodeAtom)
+  const deleteEdge = useSetAtom(deleteEdgeAtom)
+  const deleteSelectedItems = useSetAtom(deleteSelectedItemsAtom)
+  const setShowClearDialog = useSetAtom(showClearDialogAtom)
+  const setShowDeleteDialog = useSetAtom(showDeleteDialogAtom)
+  const [showDeleteNodeAlert, setShowDeleteNodeAlert] = useState(false)
+  const [showDeleteEdgeAlert, setShowDeleteEdgeAlert] = useState(false)
+  const [showDeleteRunsAlert, setShowDeleteRunsAlert] = useState(false)
+  const [showIntegrationsDialog, setShowIntegrationsDialog] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [activeTab, setActiveTab] = useAtom(propertiesPanelActiveTabAtom)
+  const refreshRunsRef = useRef<(() => Promise<void>) | null>(null)
+  const selectedNode = nodes.find((node) => node.id === selectedNodeId)
+  const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId)
 
   // Count multiple selections
-  const selectedNodes = nodes.filter((node) => node.selected);
-  const selectedEdges = edges.filter((edge) => edge.selected);
-  const hasMultipleSelections = selectedNodes.length + selectedEdges.length > 1;
+  const selectedNodes = nodes.filter((node) => node.selected)
+  const selectedEdges = edges.filter((edge) => edge.selected)
+  const hasMultipleSelections = selectedNodes.length + selectedEdges.length > 1
 
   // Generate workflow code
   const workflowCode = useMemo(() => {
     const baseName =
       currentWorkflowName
-        .replace(NON_ALPHANUMERIC_REGEX, "")
+        .replace(NON_ALPHANUMERIC_REGEX, '')
         .split(WORD_SPLIT_REGEX)
         .map((word, i) => {
           if (i === 0) {
-            return word.toLowerCase();
+            return word.toLowerCase()
           }
-          return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+          return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
         })
-        .join("") || "execute";
+        .join('') || 'execute'
 
-    const functionName = `${baseName}Workflow`;
+    const functionName = `${baseName}Workflow`
 
-    const { code } = generateWorkflowCode(nodes, edges, { functionName });
-    return code;
-  }, [nodes, edges, currentWorkflowName]);
+    const { code } = generateWorkflowCode(nodes, edges, { functionName })
+    return code
+  }, [nodes, edges, currentWorkflowName])
 
   const handleCopyCode = () => {
     if (selectedNode) {
-      navigator.clipboard.writeText(generateNodeCode(selectedNode));
+      navigator.clipboard.writeText(generateNodeCode(selectedNode))
     }
-  };
+  }
 
   const handleCopyWorkflowCode = () => {
-    navigator.clipboard.writeText(workflowCode);
-    toast.success("Code copied to clipboard");
-  };
+    navigator.clipboard.writeText(workflowCode)
+    toast.success('Code copied to clipboard')
+  }
 
   const handleDelete = () => {
     if (selectedNodeId) {
-      deleteNode(selectedNodeId);
-      setShowDeleteNodeAlert(false);
+      deleteNode(selectedNodeId)
+      setShowDeleteNodeAlert(false)
     }
-  };
+  }
 
   const handleDeleteEdge = () => {
     if (selectedEdgeId) {
-      deleteEdge(selectedEdgeId);
-      setShowDeleteEdgeAlert(false);
+      deleteEdge(selectedEdgeId)
+      setShowDeleteEdgeAlert(false)
     }
-  };
+  }
 
   const handleDeleteAllRuns = async () => {
     if (!currentWorkflowId) {
-      return;
+      return
     }
 
     try {
-      await api.workflow.deleteExecutions(currentWorkflowId);
-      toast.success("All runs deleted");
-      setShowDeleteRunsAlert(false);
+      await api.workflow.deleteExecutions(currentWorkflowId)
+      toast.success('All runs deleted')
+      setShowDeleteRunsAlert(false)
     } catch (error) {
-      console.error("Failed to delete runs:", error);
+      console.error('Failed to delete runs:', error)
       const errorMessage =
-        error instanceof Error ? error.message : "Failed to delete runs";
-      toast.error(errorMessage);
+        error instanceof Error ? error.message : 'Failed to delete runs'
+      toast.error(errorMessage)
     }
-  };
+  }
 
   const handleUpdateLabel = (label: string) => {
     if (selectedNode) {
-      updateNodeData({ id: selectedNode.id, data: { label } });
+      updateNodeData({ id: selectedNode.id, data: { label } })
     }
-  };
+  }
 
   const handleUpdateDescription = (description: string) => {
     if (selectedNode) {
-      updateNodeData({ id: selectedNode.id, data: { description } });
+      updateNodeData({ id: selectedNode.id, data: { description } })
     }
-  };
+  }
 
   const handleUpdateConfig = (key: string, value: string) => {
     if (selectedNode) {
-      const newConfig = { ...selectedNode.data.config, [key]: value };
-      updateNodeData({ id: selectedNode.id, data: { config: newConfig } });
+      const newConfig = { ...selectedNode.data.config, [key]: value }
+      updateNodeData({ id: selectedNode.id, data: { config: newConfig } })
     }
-  };
+  }
 
   const handleUpdateWorkspaceName = async (newName: string) => {
-    setCurrentWorkflowName(newName);
+    setCurrentWorkflowName(newName)
 
     // Save to database if workflow exists
     if (currentWorkflowId) {
@@ -254,27 +254,27 @@ export const PanelInner = () => {
           name: newName,
           nodes,
           edges,
-        });
+        })
       } catch (error) {
-        console.error("Failed to update workflow name:", error);
-        toast.error("Failed to update workspace name");
+        console.error('Failed to update workflow name:', error)
+        toast.error('Failed to update workspace name')
       }
     }
-  };
+  }
 
   const handleRefreshRuns = async () => {
-    setIsRefreshing(true);
+    setIsRefreshing(true)
     try {
       if (refreshRunsRef.current) {
-        await refreshRunsRef.current();
+        await refreshRunsRef.current()
       }
     } catch (error) {
-      console.error("Failed to refresh runs:", error);
-      toast.error("Failed to refresh runs");
+      console.error('Failed to refresh runs:', error)
+      toast.error('Failed to refresh runs')
     } finally {
-      setIsRefreshing(false);
+      setIsRefreshing(false)
     }
-  };
+  }
 
   // If multiple items are selected, show multi-selection properties
   if (hasMultipleSelections) {
@@ -284,7 +284,7 @@ export const PanelInner = () => {
         selectedEdges={selectedEdges}
         selectedNodes={selectedNodes}
       />
-    );
+    )
   }
 
   // If an edge is selected, show edge properties
@@ -347,7 +347,7 @@ export const PanelInner = () => {
           </AlertDialogContent>
         </AlertDialog>
       </>
-    );
+    )
   }
 
   // If no node is selected, show workspace properties and runs
@@ -402,7 +402,7 @@ export const PanelInner = () => {
                 <Input
                   disabled
                   id="workflow-id"
-                  value={currentWorkflowId || "Not saved"}
+                  value={currentWorkflowId || 'Not saved'}
                 />
               </div>
             </div>
@@ -420,7 +420,7 @@ export const PanelInner = () => {
           <TabsContent className="flex flex-col overflow-hidden" value="runs">
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
               <WorkflowRuns
-                isActive={activeTab === "runs"}
+                isActive={activeTab === 'runs'}
                 onRefreshRef={refreshRunsRef}
               />
             </div>
@@ -432,7 +432,7 @@ export const PanelInner = () => {
                 variant="ghost"
               >
                 <RefreshCw
-                  className={`size-4 ${isRefreshing ? "animate-spin" : ""}`}
+                  className={`size-4 ${isRefreshing ? 'animate-spin' : ''}`}
                 />
               </Button>
               <Button
@@ -452,8 +452,8 @@ export const PanelInner = () => {
                   workflows/
                   {currentWorkflowName
                     .toLowerCase()
-                    .replace(/\s+/g, "-")
-                    .replace(/[^a-z0-9-]/g, "") || "workflow"}
+                    .replace(/\s+/g, '-')
+                    .replace(/[^a-z0-9-]/g, '') || 'workflow'}
                   .ts
                 </code>
               </div>
@@ -467,9 +467,9 @@ export const PanelInner = () => {
                   minimap: { enabled: false },
                   scrollBeyondLastLine: false,
                   fontSize: 13,
-                  lineNumbers: "on",
+                  lineNumbers: 'on',
                   folding: true,
-                  wordWrap: "off",
+                  wordWrap: 'off',
                   padding: { top: 16, bottom: 16 },
                 }}
                 value={workflowCode}
@@ -513,7 +513,7 @@ export const PanelInner = () => {
           open={showIntegrationsDialog}
         />
       </>
-    );
+    )
   }
 
   return (
@@ -531,8 +531,8 @@ export const PanelInner = () => {
           >
             Properties
           </TabsTrigger>
-          {selectedNode.data.type !== "trigger" ||
-          (selectedNode.data.config?.triggerType as string) !== "Manual" ? (
+          {selectedNode.data.type !== 'trigger' ||
+          (selectedNode.data.config?.triggerType as string) !== 'Manual' ? (
             <TabsTrigger
               className="bg-transparent text-muted-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none"
               value="code"
@@ -552,7 +552,7 @@ export const PanelInner = () => {
           value="properties"
         >
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
-            {selectedNode.data.type === "trigger" && (
+            {selectedNode.data.type === 'trigger' && (
               <TriggerConfig
                 config={selectedNode.data.config || {}}
                 disabled={isGenerating}
@@ -561,18 +561,18 @@ export const PanelInner = () => {
               />
             )}
 
-            {selectedNode.data.type === "action" &&
+            {selectedNode.data.type === 'action' &&
             !selectedNode.data.config?.actionType ? (
               <ActionGrid
                 disabled={isGenerating}
                 onSelectAction={(actionType) =>
-                  handleUpdateConfig("actionType", actionType)
+                  handleUpdateConfig('actionType', actionType)
                 }
               />
             ) : null}
 
-            {selectedNode.data.type === "action" &&
-            selectedNode.data.config?.actionType === "Condition" ? (
+            {selectedNode.data.type === 'action' &&
+            selectedNode.data.config?.actionType === 'Condition' ? (
               <ConditionConfig
                 config={selectedNode.data.config || {}}
                 disabled={isGenerating}
@@ -580,9 +580,9 @@ export const PanelInner = () => {
               />
             ) : null}
 
-            {selectedNode.data.type === "action" &&
+            {selectedNode.data.type === 'action' &&
             selectedNode.data.config?.actionType &&
-            selectedNode.data.config?.actionType !== "Condition" ? (
+            selectedNode.data.config?.actionType !== 'Condition' ? (
               <ActionConfig
                 config={selectedNode.data.config || {}}
                 disabled={isGenerating}
@@ -590,7 +590,7 @@ export const PanelInner = () => {
               />
             ) : null}
 
-            {selectedNode.data.type !== "action" ||
+            {selectedNode.data.type !== 'action' ||
             selectedNode.data.config?.actionType ? (
               <>
                 <div className="space-y-2">
@@ -614,13 +614,13 @@ export const PanelInner = () => {
                     id="description"
                     onChange={(e) => handleUpdateDescription(e.target.value)}
                     placeholder="Optional description"
-                    value={selectedNode.data.description || ""}
+                    value={selectedNode.data.description || ''}
                   />
                 </div>
               </>
             ) : null}
           </div>
-          {selectedNode.data.type === "action" && (
+          {selectedNode.data.type === 'action' && (
             <div className="flex shrink-0 items-center justify-between border-t p-4">
               <Button
                 onClick={() => setShowDeleteNodeAlert(true)}
@@ -633,36 +633,36 @@ export const PanelInner = () => {
 
               {(() => {
                 const actionType = selectedNode.data.config
-                  ?.actionType as string;
+                  ?.actionType as string
                 const integrationMap = {
-                  "Send Email": "resend",
-                  "Send Slack Message": "slack",
-                  "Create Ticket": "linear",
-                  "Find Issues": "linear",
-                  "Generate Text": "ai-gateway",
-                  "Generate Image": "ai-gateway",
-                  "Database Query": "database",
-                } as const;
+                  'Send Email': 'resend',
+                  'Send Slack Message': 'slack',
+                  'Create Ticket': 'linear',
+                  'Find Issues': 'linear',
+                  'Generate Text': 'ai-gateway',
+                  'Generate Image': 'ai-gateway',
+                  'Database Query': 'database',
+                } as const
 
                 const integrationType =
                   actionType &&
-                  integrationMap[actionType as keyof typeof integrationMap];
+                  integrationMap[actionType as keyof typeof integrationMap]
 
                 return integrationType ? (
                   <IntegrationSelector
                     integrationType={integrationType}
                     label="Integration"
-                    onChange={(id) => handleUpdateConfig("integrationId", id)}
+                    onChange={(id) => handleUpdateConfig('integrationId', id)}
                     onOpenSettings={() => setShowIntegrationsDialog(true)}
                     value={
-                      (selectedNode.data.config?.integrationId as string) || ""
+                      (selectedNode.data.config?.integrationId as string) || ''
                     }
                   />
-                ) : null;
+                ) : null
               })()}
             </div>
           )}
-          {selectedNode.data.type === "trigger" && (
+          {selectedNode.data.type === 'trigger' && (
             <div className="shrink-0 border-t p-4">
               <Button
                 onClick={() => setShowDeleteNodeAlert(true)}
@@ -676,28 +676,28 @@ export const PanelInner = () => {
         </TabsContent>
         <TabsContent className="flex flex-col overflow-hidden" value="code">
           {(() => {
-            const triggerType = selectedNode.data.config?.triggerType as string;
-            let filename = "";
-            let language = "typescript";
+            const triggerType = selectedNode.data.config?.triggerType as string
+            let filename = ''
+            let language = 'typescript'
 
-            if (selectedNode.data.type === "trigger") {
-              if (triggerType === "Schedule") {
-                filename = "vercel.json";
-                language = "json";
-              } else if (triggerType === "Webhook") {
+            if (selectedNode.data.type === 'trigger') {
+              if (triggerType === 'Schedule') {
+                filename = 'vercel.json'
+                language = 'json'
+              } else if (triggerType === 'Webhook') {
                 const webhookPath =
                   (selectedNode.data.config?.webhookPath as string) ||
-                  "/webhook";
-                filename = `app/api${webhookPath}/route.ts`;
-                language = "typescript";
+                  '/webhook'
+                filename = `app/api${webhookPath}/route.ts`
+                language = 'typescript'
               }
             } else {
               filename = `steps/${
                 (selectedNode.data.config?.actionType as string)
                   ?.toLowerCase()
-                  .replace(/\s+/g, "-")
-                  .replace(/[^a-z0-9-]/g, "") || "action"
-              }-step.ts`;
+                  .replace(/\s+/g, '-')
+                  .replace(/[^a-z0-9-]/g, '') || 'action'
+              }-step.ts`
             }
 
             return (
@@ -721,9 +721,9 @@ export const PanelInner = () => {
                       minimap: { enabled: false },
                       scrollBeyondLastLine: false,
                       fontSize: 13,
-                      lineNumbers: "on",
+                      lineNumbers: 'on',
                       folding: false,
-                      wordWrap: "off",
+                      wordWrap: 'off',
                       padding: { top: 16, bottom: 16 },
                     }}
                     value={generateNodeCode(selectedNode)}
@@ -736,13 +736,13 @@ export const PanelInner = () => {
                   </Button>
                 </div>
               </>
-            );
+            )
           })()}
         </TabsContent>
         <TabsContent className="flex flex-col overflow-hidden" value="runs">
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
             <WorkflowRuns
-              isActive={activeTab === "runs"}
+              isActive={activeTab === 'runs'}
               onRefreshRef={refreshRunsRef}
             />
           </div>
@@ -754,7 +754,7 @@ export const PanelInner = () => {
               variant="ghost"
             >
               <RefreshCw
-                className={`mr-2 size-4 ${isRefreshing ? "animate-spin" : ""}`}
+                className={`mr-2 size-4 ${isRefreshing ? 'animate-spin' : ''}`}
               />
               Refresh Runs
             </Button>
@@ -815,8 +815,8 @@ export const PanelInner = () => {
         open={showIntegrationsDialog}
       />
     </>
-  );
-};
+  )
+}
 export const NodeConfigPanel = () => {
   return (
     <>
@@ -841,5 +841,5 @@ export const NodeConfigPanel = () => {
         <PanelInner />
       </div>
     </>
-  );
-};
+  )
+}

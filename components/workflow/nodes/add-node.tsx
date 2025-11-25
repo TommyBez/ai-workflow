@@ -1,12 +1,12 @@
-"use client";
+'use client'
 
-import type { NodeProps } from "@xyflow/react";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import type { NodeProps } from '@xyflow/react'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 type AddNodeData = {
-  onClick?: () => void;
-};
+  onClick?: () => void
+}
 
 export function AddNode({ data }: NodeProps & { data?: AddNodeData }) {
   return (
@@ -14,7 +14,7 @@ export function AddNode({ data }: NodeProps & { data?: AddNodeData }) {
       <div className="text-center">
         <h1 className="mb-2 font-bold text-3xl">Workflow Builder Template</h1>
         <p className="text-muted-foreground text-sm">
-          Powered by{" "}
+          Powered by{' '}
           <a
             className="underline underline-offset-2 transition duration-200 ease-out hover:text-foreground"
             href="https://useworkflow.dev/"
@@ -23,7 +23,7 @@ export function AddNode({ data }: NodeProps & { data?: AddNodeData }) {
           >
             Workflow
           </a>
-          ,{" "}
+          ,{' '}
           <a
             className="underline underline-offset-2 transition duration-200 ease-out hover:text-foreground"
             href="https://ai-sdk.dev/"
@@ -32,7 +32,7 @@ export function AddNode({ data }: NodeProps & { data?: AddNodeData }) {
           >
             AI SDK
           </a>
-          ,{" "}
+          ,{' '}
           <a
             className="underline underline-offset-2 transition duration-200 ease-out hover:text-foreground"
             href="https://vercel.com/ai-gateway"
@@ -40,8 +40,8 @@ export function AddNode({ data }: NodeProps & { data?: AddNodeData }) {
             target="_blank"
           >
             AI Gateway
-          </a>{" "}
-          and{" "}
+          </a>{' '}
+          and{' '}
           <a
             className="underline underline-offset-2 transition duration-200 ease-out hover:text-foreground"
             href="https://ai-sdk.dev/elements"
@@ -57,5 +57,5 @@ export function AddNode({ data }: NodeProps & { data?: AddNodeData }) {
         Add a Step
       </Button>
     </div>
-  );
+  )
 }

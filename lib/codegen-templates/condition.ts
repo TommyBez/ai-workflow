@@ -9,4 +9,4 @@ export default `export async function conditionStep(input: {
   
   // Evaluate condition
   return { condition: input.condition };
-}`;
+}`

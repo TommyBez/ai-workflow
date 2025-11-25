@@ -3,23 +3,23 @@
  * This executor captures step executions through the workflow SDK for better observability
  */
 
-import type { WorkflowEdge, WorkflowNode } from "./workflow-store";
+import type { WorkflowEdge, WorkflowNode } from './workflow-store'
 
 type ExecutionResult = {
-  success: boolean;
-  data?: unknown;
-  error?: string;
-};
+  success: boolean
+  data?: unknown
+  error?: string
+}
 
-type NodeOutputs = Record<string, { label: string; data: unknown }>;
+type NodeOutputs = Record<string, { label: string; data: unknown }>
 
 export type WorkflowExecutionInput = {
-  nodes: WorkflowNode[];
-  edges: WorkflowEdge[];
-  triggerInput?: Record<string, unknown>;
-  executionId?: string;
-  workflowId?: string; // Used by steps to fetch credentials
-};
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
+  triggerInput?: Record<string, unknown>
+  executionId?: string
+  workflowId?: string // Used by steps to fetch credentials
+}
 
 /**
  * Execute a single action step
@@ -28,11 +28,11 @@ export type WorkflowExecutionInput = {
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Action type dispatch requires branching logic
 async function executeActionStep(input: {
-  actionType: string;
-  config: Record<string, unknown>;
-  outputs: NodeOutputs;
+  actionType: string
+  config: Record<string, unknown>
+  outputs: NodeOutputs
 }) {
-  const { actionType, config } = input;
+  const { actionType, config } = input
 
   // Helper to replace template variables in conditions
   // biome-ignore lint/nursery/useMaxParams: Helper function needs all parameters for template replacement
@@ -41,42 +41,42 @@ async function executeActionStep(input: {
     nodeId: string,
     rest: string,
     evalContext: Record<string, unknown>,
-    varCounter: { value: number }
+    varCounter: { value: number },
   ): string {
-    const sanitizedNodeId = nodeId.replace(/[^a-zA-Z0-9]/g, "_");
-    const output = input.outputs[sanitizedNodeId];
+    const sanitizedNodeId = nodeId.replace(/[^a-zA-Z0-9]/g, '_')
+    const output = input.outputs[sanitizedNodeId]
 
     if (!output) {
-      console.log("[Condition] Output not found for node:", sanitizedNodeId);
-      return match;
+      console.log('[Condition] Output not found for node:', sanitizedNodeId)
+      return match
     }
 
-    const dotIndex = rest.indexOf(".");
-    let value: unknown;
+    const dotIndex = rest.indexOf('.')
+    let value: unknown
 
     if (dotIndex === -1) {
-      value = output.data;
+      value = output.data
     } else {
-      const fieldPath = rest.substring(dotIndex + 1);
-      const fields = fieldPath.split(".");
+      const fieldPath = rest.substring(dotIndex + 1)
+      const fields = fieldPath.split('.')
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic data traversal
-      let current: any = output.data;
+      let current: any = output.data
 
       for (const field of fields) {
-        if (current && typeof current === "object") {
-          current = current[field];
+        if (current && typeof current === 'object') {
+          current = current[field]
         } else {
-          console.log("[Condition] Field access failed:", fieldPath);
-          return match;
+          console.log('[Condition] Field access failed:', fieldPath)
+          return match
         }
       }
-      value = current;
+      value = current
     }
 
-    const varName = `__v${varCounter.value}`;
-    varCounter.value += 1;
-    evalContext[varName] = value;
-    return varName;
+    const varName = `__v${varCounter.value}`
+    varCounter.value += 1
+    evalContext[varName] = value
+    return varName
   }
 
   // Build step input WITHOUT credentials, but WITH integrationId reference
@@ -84,65 +84,65 @@ async function executeActionStep(input: {
   const stepInput: Record<string, unknown> = {
     ...config,
     // integrationId is already in config from the node configuration
-  };
+  }
 
   // Import and execute the appropriate step function
   // Step functions load credentials from process.env themselves
   try {
-    if (actionType === "Send Email") {
-      const { sendEmailStep } = await import("./steps/send-email");
+    if (actionType === 'Send Email') {
+      const { sendEmailStep } = await import('./steps/send-email')
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic step input type
-      return await sendEmailStep(stepInput as any);
+      return await sendEmailStep(stepInput as any)
     }
-    if (actionType === "Send Slack Message") {
+    if (actionType === 'Send Slack Message') {
       const { sendSlackMessageStep } = await import(
-        "./steps/send-slack-message"
-      );
+        './steps/send-slack-message'
+      )
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic step input type
-      return await sendSlackMessageStep(stepInput as any);
+      return await sendSlackMessageStep(stepInput as any)
     }
-    if (actionType === "Create Ticket") {
-      const { createTicketStep } = await import("./steps/create-ticket");
+    if (actionType === 'Create Ticket') {
+      const { createTicketStep } = await import('./steps/create-ticket')
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic step input type
-      return await createTicketStep(stepInput as any);
+      return await createTicketStep(stepInput as any)
     }
-    if (actionType === "Generate Text") {
-      const { generateTextStep } = await import("./steps/generate-text");
+    if (actionType === 'Generate Text') {
+      const { generateTextStep } = await import('./steps/generate-text')
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic step input type
-      return await generateTextStep(stepInput as any);
+      return await generateTextStep(stepInput as any)
     }
-    if (actionType === "Generate Image") {
-      const { generateImageStep } = await import("./steps/generate-image");
+    if (actionType === 'Generate Image') {
+      const { generateImageStep } = await import('./steps/generate-image')
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic step input type
-      return await generateImageStep(stepInput as any);
+      return await generateImageStep(stepInput as any)
     }
-    if (actionType === "Database Query") {
-      const { databaseQueryStep } = await import("./steps/database-query");
+    if (actionType === 'Database Query') {
+      const { databaseQueryStep } = await import('./steps/database-query')
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic step input type
-      return await databaseQueryStep(stepInput as any);
+      return await databaseQueryStep(stepInput as any)
     }
-    if (actionType === "HTTP Request") {
-      const { httpRequestStep } = await import("./steps/http-request");
+    if (actionType === 'HTTP Request') {
+      const { httpRequestStep } = await import('./steps/http-request')
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic step input type
-      return await httpRequestStep(stepInput as any);
+      return await httpRequestStep(stepInput as any)
     }
-    if (actionType === "Condition") {
-      const { conditionStep } = await import("./steps/condition");
+    if (actionType === 'Condition') {
+      const { conditionStep } = await import('./steps/condition')
       // Special handling for condition: process templates and evaluate as JavaScript
       // The condition field is kept as original template string for proper evaluation
-      const conditionExpression = stepInput.condition;
-      let evaluatedCondition: boolean;
+      const conditionExpression = stepInput.condition
+      let evaluatedCondition: boolean
 
-      console.log("[Condition] Original expression:", conditionExpression);
+      console.log('[Condition] Original expression:', conditionExpression)
 
-      if (typeof conditionExpression === "boolean") {
-        evaluatedCondition = conditionExpression;
-      } else if (typeof conditionExpression === "string") {
+      if (typeof conditionExpression === 'boolean') {
+        evaluatedCondition = conditionExpression
+      } else if (typeof conditionExpression === 'string') {
         try {
-          const evalContext: Record<string, unknown> = {};
-          let transformedExpression = conditionExpression;
-          const templatePattern = /\{\{@([^:]+):([^}]+)\}\}/g;
-          const varCounter = { value: 0 };
+          const evalContext: Record<string, unknown> = {}
+          let transformedExpression = conditionExpression
+          const templatePattern = /\{\{@([^:]+):([^}]+)\}\}/g
+          const varCounter = { value: 0 }
 
           transformedExpression = transformedExpression.replace(
             templatePattern,
@@ -152,46 +152,46 @@ async function executeActionStep(input: {
                 nodeId,
                 rest,
                 evalContext,
-                varCounter
-              )
-          );
+                varCounter,
+              ),
+          )
 
-          const varNames = Object.keys(evalContext);
-          const varValues = Object.values(evalContext);
+          const varNames = Object.keys(evalContext)
+          const varValues = Object.values(evalContext)
 
           const evalFunc = new Function(
             ...varNames,
-            `return (${transformedExpression});`
-          );
-          const result = evalFunc(...varValues);
-          evaluatedCondition = Boolean(result);
+            `return (${transformedExpression});`,
+          )
+          const result = evalFunc(...varValues)
+          evaluatedCondition = Boolean(result)
         } catch (error) {
-          console.error("[Condition] Failed to evaluate condition:", error);
-          console.error("[Condition] Expression was:", conditionExpression);
+          console.error('[Condition] Failed to evaluate condition:', error)
+          console.error('[Condition] Expression was:', conditionExpression)
           // If evaluation fails, treat as false to be safe
-          evaluatedCondition = false;
+          evaluatedCondition = false
         }
       } else {
         // Coerce to boolean for other types
-        evaluatedCondition = Boolean(conditionExpression);
+        evaluatedCondition = Boolean(conditionExpression)
       }
 
-      console.log("[Condition] Final result:", evaluatedCondition);
+      console.log('[Condition] Final result:', evaluatedCondition)
 
       // biome-ignore lint/suspicious/noExplicitAny: Dynamic step input type
-      return await conditionStep({ condition: evaluatedCondition } as any);
+      return await conditionStep({ condition: evaluatedCondition } as any)
     }
 
     // Fallback for unknown action types
     return {
       success: false,
       error: `Unknown action type: ${actionType}`,
-    };
+    }
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
+      error: error instanceof Error ? error.message : 'Unknown error',
+    }
   }
 }
 
@@ -200,69 +200,69 @@ async function executeActionStep(input: {
  */
 function processTemplates(
   config: Record<string, unknown>,
-  outputs: NodeOutputs
+  outputs: NodeOutputs,
 ): Record<string, unknown> {
-  const processed: Record<string, unknown> = {};
+  const processed: Record<string, unknown> = {}
 
   for (const [key, value] of Object.entries(config)) {
-    if (typeof value === "string") {
+    if (typeof value === 'string') {
       // Process template variables like {{@nodeId:Label.field}}
-      let processedValue = value;
-      const templatePattern = /\{\{@([^:]+):([^}]+)\}\}/g;
+      let processedValue = value
+      const templatePattern = /\{\{@([^:]+):([^}]+)\}\}/g
       processedValue = processedValue.replace(
         templatePattern,
         // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Template processing requires nested logic
         (match, nodeId, rest) => {
-          const sanitizedNodeId = nodeId.replace(/[^a-zA-Z0-9]/g, "_");
-          const output = outputs[sanitizedNodeId];
+          const sanitizedNodeId = nodeId.replace(/[^a-zA-Z0-9]/g, '_')
+          const output = outputs[sanitizedNodeId]
           if (!output) {
-            return match;
+            return match
           }
 
-          const dotIndex = rest.indexOf(".");
+          const dotIndex = rest.indexOf('.')
           if (dotIndex === -1) {
             // No field path, return the entire output data
-            const data = output.data;
+            const data = output.data
             if (data === null || data === undefined) {
-              return match;
+              return match
             }
-            if (typeof data === "object") {
-              return JSON.stringify(data);
+            if (typeof data === 'object') {
+              return JSON.stringify(data)
             }
-            return String(data);
+            return String(data)
           }
 
-          const fieldPath = rest.substring(dotIndex + 1);
-          const fields = fieldPath.split(".");
+          const fieldPath = rest.substring(dotIndex + 1)
+          const fields = fieldPath.split('.')
           // biome-ignore lint/suspicious/noExplicitAny: Dynamic output data traversal
-          let current: any = output.data;
+          let current: any = output.data
 
           for (const field of fields) {
-            if (current && typeof current === "object") {
-              current = current[field];
+            if (current && typeof current === 'object') {
+              current = current[field]
             } else {
-              return match;
+              return match
             }
           }
 
           // Convert value to string, using JSON.stringify for objects/arrays
           if (current === null || current === undefined) {
-            return match;
+            return match
           }
-          if (typeof current === "object") {
-            return JSON.stringify(current);
+          if (typeof current === 'object') {
+            return JSON.stringify(current)
           }
-          return String(current);
-        }
-      );
+          return String(current)
+        },
+      )
 
-      processed[key] = processedValue;
+      processed[key] = processedValue
     } else {
-      processed[key] = value;
+      processed[key] = value
     }
   }
 
-  return processed;
+  return processed
 }
 
 /**
@@ -270,363 +270,359 @@ function processTemplates(
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Workflow execution requires complex orchestration
 export async function executeWorkflow(input: WorkflowExecutionInput) {
-  "use workflow";
+  'use workflow'
 
-  console.log("[Workflow Executor] Starting workflow execution");
+  console.log('[Workflow Executor] Starting workflow execution')
 
-  const { nodes, edges, triggerInput = {}, executionId, workflowId } = input;
+  const { nodes, edges, triggerInput = {}, executionId, workflowId } = input
 
-  console.log("[Workflow Executor] Input:", {
+  console.log('[Workflow Executor] Input:', {
     nodeCount: nodes.length,
     edgeCount: edges.length,
     hasExecutionId: !!executionId,
-    workflowId: workflowId || "none",
-  });
+    workflowId: workflowId || 'none',
+  })
 
-  const outputs: NodeOutputs = {};
-  const results: Record<string, ExecutionResult> = {};
+  const outputs: NodeOutputs = {}
+  const results: Record<string, ExecutionResult> = {}
 
   // Build node and edge maps
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-  const edgesBySource = new Map<string, string[]>();
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]))
+  const edgesBySource = new Map<string, string[]>()
   for (const edge of edges) {
-    const targets = edgesBySource.get(edge.source) || [];
-    targets.push(edge.target);
-    edgesBySource.set(edge.source, targets);
+    const targets = edgesBySource.get(edge.source) || []
+    targets.push(edge.target)
+    edgesBySource.set(edge.source, targets)
   }
 
   // Find trigger nodes
-  const nodesWithIncoming = new Set(edges.map((e) => e.target));
+  const nodesWithIncoming = new Set(edges.map((e) => e.target))
   const triggerNodes = nodes.filter(
-    (node) => node.data.type === "trigger" && !nodesWithIncoming.has(node.id)
-  );
+    (node) => node.data.type === 'trigger' && !nodesWithIncoming.has(node.id),
+  )
 
-  console.log(
-    "[Workflow Executor] Found",
-    triggerNodes.length,
-    "trigger nodes"
-  );
+  console.log('[Workflow Executor] Found', triggerNodes.length, 'trigger nodes')
 
   // Helper to log node start
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Node name derivation requires type checking
   async function logNodeStart(
     node: WorkflowNode,
-    nodeInput?: unknown
+    nodeInput?: unknown,
   ): Promise<{ logId: string; startTime: number }> {
     if (!executionId) {
-      return { logId: "", startTime: Date.now() };
+      return { logId: '', startTime: Date.now() }
     }
 
     try {
       // Get a meaningful node name
-      let nodeName = node.data.label;
+      let nodeName = node.data.label
       if (!nodeName) {
-        if (node.data.type === "action") {
-          nodeName = (node.data.config?.actionType as string) || "Action";
-        } else if (node.data.type === "trigger") {
-          nodeName = (node.data.config?.triggerType as string) || "Trigger";
+        if (node.data.type === 'action') {
+          nodeName = (node.data.config?.actionType as string) || 'Action'
+        } else if (node.data.type === 'trigger') {
+          nodeName = (node.data.config?.triggerType as string) || 'Trigger'
         } else {
-          nodeName = node.data.type;
+          nodeName = node.data.type
         }
       }
 
-      const { logStep } = await import("./steps/log-step");
+      const { logStep } = await import('./steps/log-step')
       const result = await logStep({
-        action: "start",
+        action: 'start',
         executionId,
         nodeId: node.id,
         nodeName,
         nodeType: node.data.type,
         nodeInput,
-      });
+      })
 
       return {
-        logId: result.logId || "",
+        logId: result.logId || '',
         startTime: result.startTime || Date.now(),
-      };
+      }
     } catch (error) {
-      console.error("[Workflow Executor] Failed to log node start:", error);
-      return { logId: "", startTime: Date.now() };
+      console.error('[Workflow Executor] Failed to log node start:', error)
+      return { logId: '', startTime: Date.now() }
     }
   }
 
   // Helper to log node completion
   async function logNodeComplete(options: {
-    logId: string;
-    startTime: number;
-    status: "success" | "error";
-    output?: unknown;
-    error?: string;
+    logId: string
+    startTime: number
+    status: 'success' | 'error'
+    output?: unknown
+    error?: string
   }): Promise<void> {
     if (!(executionId && options.logId)) {
-      return;
+      return
     }
 
     try {
-      const { logStep } = await import("./steps/log-step");
+      const { logStep } = await import('./steps/log-step')
       await logStep({
-        action: "complete",
+        action: 'complete',
         logId: options.logId,
         startTime: options.startTime,
         status: options.status,
         output: options.output,
         error: options.error,
-      });
+      })
     } catch (logError) {
       console.error(
-        "[Workflow Executor] Failed to log node completion:",
-        logError
-      );
+        '[Workflow Executor] Failed to log node completion:',
+        logError,
+      )
     }
   }
 
   // Helper to execute a single node
   // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Node execution requires type checking and error handling
   async function executeNode(nodeId: string, visited: Set<string> = new Set()) {
-    console.log("[Workflow Executor] Executing node:", nodeId);
+    console.log('[Workflow Executor] Executing node:', nodeId)
 
     if (visited.has(nodeId)) {
-      console.log("[Workflow Executor] Node already visited, skipping");
-      return; // Prevent cycles
+      console.log('[Workflow Executor] Node already visited, skipping')
+      return // Prevent cycles
     }
-    visited.add(nodeId);
+    visited.add(nodeId)
 
-    const node = nodeMap.get(nodeId);
+    const node = nodeMap.get(nodeId)
     if (!node) {
-      console.log("[Workflow Executor] Node not found:", nodeId);
-      return;
+      console.log('[Workflow Executor] Node not found:', nodeId)
+      return
     }
 
-    let logInfo = { logId: "", startTime: Date.now() };
+    let logInfo = { logId: '', startTime: Date.now() }
 
     try {
-      let result: ExecutionResult;
+      let result: ExecutionResult
 
-      if (node.data.type === "trigger") {
-        console.log("[Workflow Executor] Executing trigger node");
+      if (node.data.type === 'trigger') {
+        console.log('[Workflow Executor] Executing trigger node')
 
-        const config = node.data.config || {};
-        const triggerType = config.triggerType as string;
+        const config = node.data.config || {}
+        const triggerType = config.triggerType as string
         let triggerData: Record<string, unknown> = {
           triggered: true,
           timestamp: Date.now(),
-        };
+        }
 
         // Handle webhook mock request for test runs
         if (
-          triggerType === "Webhook" &&
+          triggerType === 'Webhook' &&
           config.webhookMockRequest &&
           (!triggerInput || Object.keys(triggerInput).length === 0)
         ) {
           try {
-            const mockData = JSON.parse(config.webhookMockRequest as string);
-            triggerData = { ...triggerData, ...mockData };
+            const mockData = JSON.parse(config.webhookMockRequest as string)
+            triggerData = { ...triggerData, ...mockData }
             console.log(
-              "[Workflow Executor] Using webhook mock request data:",
-              mockData
-            );
+              '[Workflow Executor] Using webhook mock request data:',
+              mockData,
+            )
           } catch (error) {
             console.error(
-              "[Workflow Executor] Failed to parse webhook mock request:",
-              error
-            );
+              '[Workflow Executor] Failed to parse webhook mock request:',
+              error,
+            )
           }
         } else if (triggerInput && Object.keys(triggerInput).length > 0) {
           // Use provided trigger input
-          triggerData = { ...triggerData, ...triggerInput };
+          triggerData = { ...triggerData, ...triggerInput }
         }
 
-        logInfo = await logNodeStart(node, triggerData);
+        logInfo = await logNodeStart(node, triggerData)
 
         result = {
           success: true,
           data: triggerData,
-        };
+        }
 
         await logNodeComplete({
           logId: logInfo.logId,
           startTime: logInfo.startTime,
-          status: "success",
+          status: 'success',
           output: result.data,
-        });
-      } else if (node.data.type === "action") {
-        const config = node.data.config || {};
-        const actionType = config.actionType as string;
+        })
+      } else if (node.data.type === 'action') {
+        const config = node.data.config || {}
+        const actionType = config.actionType as string
 
-        console.log("[Workflow Executor] Executing action node:", actionType);
+        console.log('[Workflow Executor] Executing action node:', actionType)
 
         // Process templates in config, but keep condition unprocessed for special handling
-        const configWithoutCondition = { ...config };
-        const originalCondition = config.condition;
-        configWithoutCondition.condition = undefined;
+        const configWithoutCondition = { ...config }
+        const originalCondition = config.condition
+        configWithoutCondition.condition = undefined
 
         const processedConfig = processTemplates(
           configWithoutCondition,
-          outputs
-        );
+          outputs,
+        )
 
         // Add back the original condition (unprocessed)
         if (originalCondition !== undefined) {
-          processedConfig.condition = originalCondition;
+          processedConfig.condition = originalCondition
         }
 
         // Log the input BEFORE enriching with credentials
         // This ensures API keys are never stored in logs
-        logInfo = await logNodeStart(node, processedConfig);
+        logInfo = await logNodeStart(node, processedConfig)
 
         // Execute the action step
         // IMPORTANT: We pass integrationId via config, not actual credentials
         // Steps fetch credentials internally using fetchCredentials(integrationId)
-        console.log("[Workflow Executor] Calling executeActionStep");
+        console.log('[Workflow Executor] Calling executeActionStep')
         const stepResult = await executeActionStep({
           actionType,
           config: processedConfig,
           outputs,
-        });
+        })
 
-        console.log("[Workflow Executor] Step result received:", {
+        console.log('[Workflow Executor] Step result received:', {
           hasResult: !!stepResult,
           resultType: typeof stepResult,
-        });
+        })
 
         result = {
           success: true,
           data: stepResult,
-        };
+        }
 
         await logNodeComplete({
           logId: logInfo.logId,
           startTime: logInfo.startTime,
-          status: "success",
+          status: 'success',
           output: result.data,
-        });
+        })
       } else {
-        console.log("[Workflow Executor] Unknown node type:", node.data.type);
+        console.log('[Workflow Executor] Unknown node type:', node.data.type)
         result = {
           success: false,
           error: `Unknown node type: ${node.data.type}`,
-        };
+        }
 
         await logNodeComplete({
           logId: logInfo.logId,
           startTime: logInfo.startTime,
-          status: "error",
+          status: 'error',
           error: result.error,
-        });
+        })
       }
 
       // Store results
-      results[nodeId] = result;
+      results[nodeId] = result
 
       // Store outputs with sanitized nodeId for template variable lookup
-      const sanitizedNodeId = nodeId.replace(/[^a-zA-Z0-9]/g, "_");
+      const sanitizedNodeId = nodeId.replace(/[^a-zA-Z0-9]/g, '_')
       outputs[sanitizedNodeId] = {
         label: node.data.label || nodeId,
         data: result.data,
-      };
+      }
 
-      console.log("[Workflow Executor] Node execution completed:", {
+      console.log('[Workflow Executor] Node execution completed:', {
         nodeId,
         success: result.success,
-      });
+      })
 
       // Execute next nodes
       if (result.success) {
         // Check if this is a condition node
         const isConditionNode =
-          node.data.type === "action" &&
-          node.data.config?.actionType === "Condition";
+          node.data.type === 'action' &&
+          node.data.config?.actionType === 'Condition'
 
         if (isConditionNode) {
           // For condition nodes, only execute next nodes if condition is true
           const conditionResult = (result.data as { condition?: boolean })
-            ?.condition;
+            ?.condition
           console.log(
-            "[Workflow Executor] Condition node result:",
-            conditionResult
-          );
+            '[Workflow Executor] Condition node result:',
+            conditionResult,
+          )
 
           if (conditionResult === true) {
-            const nextNodes = edgesBySource.get(nodeId) || [];
+            const nextNodes = edgesBySource.get(nodeId) || []
             console.log(
-              "[Workflow Executor] Condition is true, executing",
+              '[Workflow Executor] Condition is true, executing',
               nextNodes.length,
-              "next nodes"
-            );
+              'next nodes',
+            )
             for (const nextNodeId of nextNodes) {
-              await executeNode(nextNodeId, visited);
+              await executeNode(nextNodeId, visited)
             }
           } else {
             console.log(
-              "[Workflow Executor] Condition is false, skipping next nodes"
-            );
+              '[Workflow Executor] Condition is false, skipping next nodes',
+            )
           }
         } else {
           // For non-condition nodes, execute all next nodes
-          const nextNodes = edgesBySource.get(nodeId) || [];
+          const nextNodes = edgesBySource.get(nodeId) || []
           console.log(
-            "[Workflow Executor] Executing",
+            '[Workflow Executor] Executing',
             nextNodes.length,
-            "next nodes"
-          );
+            'next nodes',
+          )
           for (const nextNodeId of nextNodes) {
-            await executeNode(nextNodeId, visited);
+            await executeNode(nextNodeId, visited)
           }
         }
       }
     } catch (error) {
-      console.error("[Workflow Executor] Error executing node:", nodeId, error);
+      console.error('[Workflow Executor] Error executing node:', nodeId, error)
       const errorResult = {
         success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
-      };
-      results[nodeId] = errorResult;
+        error: error instanceof Error ? error.message : 'Unknown error',
+      }
+      results[nodeId] = errorResult
 
       await logNodeComplete({
         logId: logInfo.logId,
         startTime: logInfo.startTime,
-        status: "error",
+        status: 'error',
         error: errorResult.error,
-      });
+      })
     }
   }
 
   // Execute from each trigger node
   try {
-    console.log("[Workflow Executor] Starting execution from trigger nodes");
-    const workflowStartTime = Date.now();
+    console.log('[Workflow Executor] Starting execution from trigger nodes')
+    const workflowStartTime = Date.now()
 
     for (const trigger of triggerNodes) {
-      await executeNode(trigger.id);
+      await executeNode(trigger.id)
     }
 
-    const finalSuccess = Object.values(results).every((r) => r.success);
-    const duration = Date.now() - workflowStartTime;
+    const finalSuccess = Object.values(results).every((r) => r.success)
+    const duration = Date.now() - workflowStartTime
 
-    console.log("[Workflow Executor] Workflow execution completed:", {
+    console.log('[Workflow Executor] Workflow execution completed:', {
       success: finalSuccess,
       resultCount: Object.keys(results).length,
       duration,
-    });
+    })
 
     // Update execution record if we have an executionId
     if (executionId) {
       try {
-        const { logStep } = await import("./steps/log-step");
+        const { logStep } = await import('./steps/log-step')
         await logStep({
-          action: "complete",
+          action: 'complete',
           executionId,
-          status: finalSuccess ? "success" : "error",
+          status: finalSuccess ? 'success' : 'error',
           output: Object.values(results).at(-1)?.data,
           error: Object.values(results).find((r) => !r.success)?.error,
           startTime: workflowStartTime,
-        });
-        console.log("[Workflow Executor] Updated execution record");
+        })
+        console.log('[Workflow Executor] Updated execution record')
       } catch (error) {
         console.error(
-          "[Workflow Executor] Failed to update execution record:",
-          error
-        );
+          '[Workflow Executor] Failed to update execution record:',
+          error,
+        )
       }
     }
 
@@ -634,26 +630,26 @@ export async function executeWorkflow(input: WorkflowExecutionInput) {
       success: finalSuccess,
       results,
       outputs,
-    };
+    }
   } catch (error) {
     console.error(
-      "[Workflow Executor] Fatal error during workflow execution:",
-      error
-    );
+      '[Workflow Executor] Fatal error during workflow execution:',
+      error,
+    )
 
     // Update execution record with error if we have an executionId
     if (executionId) {
       try {
-        const { logStep } = await import("./steps/log-step");
+        const { logStep } = await import('./steps/log-step')
         await logStep({
-          action: "complete",
+          action: 'complete',
           executionId,
-          status: "error",
-          error: error instanceof Error ? error.message : "Unknown error",
+          status: 'error',
+          error: error instanceof Error ? error.message : 'Unknown error',
           startTime: Date.now(),
-        });
+        })
       } catch (logError) {
-        console.error("[Workflow Executor] Failed to log error:", logError);
+        console.error('[Workflow Executor] Failed to log error:', logError)
       }
     }
 
@@ -661,7 +657,7 @@ export async function executeWorkflow(input: WorkflowExecutionInput) {
       success: false,
       results,
       outputs,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
+      error: error instanceof Error ? error.message : 'Unknown error',
+    }
   }
 }

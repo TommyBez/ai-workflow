@@ -1,20 +1,20 @@
-import { Database } from "lucide-react";
+import { Database } from 'lucide-react'
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 type DatabaseSettingsProps = {
-  databaseUrl: string;
-  hasDatabaseUrl?: boolean;
-  onDatabaseUrlChange: (url: string) => void;
-  showCard?: boolean;
-};
+  databaseUrl: string
+  hasDatabaseUrl?: boolean
+  onDatabaseUrlChange: (url: string) => void
+  showCard?: boolean
+}
 
 export function DatabaseSettings({
   databaseUrl,
@@ -33,8 +33,8 @@ export function DatabaseSettings({
           onChange={(e) => onDatabaseUrlChange(e.target.value)}
           placeholder={
             hasDatabaseUrl
-              ? "••••••••"
-              : "postgresql://user:password@host:port/database"
+              ? '••••••••'
+              : 'postgresql://user:password@host:port/database'
           }
           type="password"
           value={databaseUrl}
@@ -45,10 +45,10 @@ export function DatabaseSettings({
         </p>
       </div>
     </div>
-  );
+  )
 
   if (!showCard) {
-    return content;
+    return content
   }
 
   return (
@@ -64,5 +64,5 @@ export function DatabaseSettings({
       </CardHeader>
       <CardContent className="px-0">{content}</CardContent>
     </Card>
-  );
+  )
 }
