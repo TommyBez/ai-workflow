@@ -210,11 +210,56 @@ class ServerWorkflowExecutor {
       // Redact sensitive data from output before storing
       const redactedOutput = redactSensitiveData(output)
 
+      // Extract media information from output if it's a media generation step
+      const actionType = node.data.config?.actionType as string
+      let mediaMetadata: unknown | undefined
+
+      if (
+        output &&
+        typeof output === 'object' &&
+        (actionType === 'Generate Image' || actionType === 'Generate Video')
+      ) {
+        const mediaOutput = output as {
+          assets?: Array<{
+            url: string
+            type?: string
+            width?: number
+            height?: number
+            format?: string
+            prompt?: string
+            thumbnailUrl?: string
+            duration?: number
+          }>
+          variantCount?: number
+          prompt?: string
+          script?: string
+        }
+
+        if (mediaOutput.assets && mediaOutput.assets.length > 0) {
+          mediaMetadata = {
+            assets: mediaOutput.assets.map((asset) => ({
+              url: asset.url,
+              type: actionType === 'Generate Image' ? 'image' : 'video',
+              width: asset.width,
+              height: asset.height,
+              format: asset.format,
+              prompt: asset.prompt || mediaOutput.prompt || mediaOutput.script,
+              thumbnailUrl: asset.thumbnailUrl,
+              duration: asset.duration,
+            })),
+            provider: 'openai',
+            variantCount: mediaOutput.variantCount,
+            resolution: node.data.config?.resolution as string | undefined,
+          }
+        }
+      }
+
       await db
         .update(workflowExecutionLogs)
         .set({
           status,
           output: redactedOutput,
+          media: mediaMetadata as Record<string, unknown> | undefined,
           error,
           completedAt: new Date(),
           duration: duration.toString(),
@@ -226,7 +271,7 @@ class ServerWorkflowExecutor {
   }
 
   private async executeActionNode(
-    _node: WorkflowNode,
+    node: WorkflowNode,
     actionType: string,
     _nodeConfig: Record<string, unknown>,
     processedConfig: Record<string, unknown>,
@@ -242,9 +287,17 @@ class ServerWorkflowExecutor {
           }
         }
 
-        // Execute the step function with the processed config
+        // Enrich processed config with execution context for media generation steps
+        const enrichedConfig = {
+          ...processedConfig,
+          workflowId: this.context.workflowId,
+          executionId: this.context.executionId,
+          stepId: node.id,
+        }
+
+        // Execute the step function with the enriched config
         // Steps will fetch their own credentials based on integrationId in the config
-        const result = await stepFn(processedConfig)
+        const result = await stepFn(enrichedConfig)
 
         return {
           success: true,

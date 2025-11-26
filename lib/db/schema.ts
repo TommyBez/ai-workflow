@@ -69,6 +69,14 @@ export const workflows = pgTable('workflows', {
   nodes: jsonb('nodes').notNull().$type<any[]>(),
   // biome-ignore lint/suspicious/noExplicitAny: JSONB type - structure validated at application level
   edges: jsonb('edges').notNull().$type<any[]>(),
+  // Marketing workflow metadata
+  marketing: jsonb('marketing').$type<{
+    assetTypes?: string
+    campaignName?: string
+    clientName?: string
+    primaryChannel?: string
+    tags?: string[]
+  }>(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
@@ -133,6 +141,21 @@ export const workflowExecutionLogs = pgTable('workflow_execution_logs', {
   input: jsonb('input').$type<any>(),
   // biome-ignore lint/suspicious/noExplicitAny: JSONB type - structure validated at application level
   output: jsonb('output').$type<any>(),
+  // Media-specific metadata for image/video generation steps
+  media: jsonb('media').$type<{
+    assets?: Array<{
+      url: string
+      type: 'image' | 'video'
+      width?: number
+      height?: number
+      format?: string
+      prompt?: string
+      thumbnailUrl?: string
+    }>
+    provider?: string
+    variantCount?: number
+    resolution?: string
+  }>(),
   error: text('error'),
   startedAt: timestamp('started_at').notNull().defaultNow(),
   completedAt: timestamp('completed_at'),

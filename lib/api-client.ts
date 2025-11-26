@@ -3,7 +3,17 @@
  * Replaces server actions with API endpoints
  */
 
+import type { MarketingAssetType } from './constants'
 import type { WorkflowEdge, WorkflowNode } from './workflow-store'
+
+// Marketing workflow metadata
+export type MarketingWorkflowMetadata = {
+  assetTypes?: MarketingAssetType
+  campaignName?: string
+  clientName?: string
+  primaryChannel?: string
+  tags?: string[]
+}
 
 // Workflow data types
 export type WorkflowData = {
@@ -12,6 +22,7 @@ export type WorkflowData = {
   description?: string
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
+  marketing?: MarketingWorkflowMetadata
 }
 
 export type SavedWorkflow = WorkflowData & {
