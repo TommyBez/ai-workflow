@@ -89,6 +89,9 @@ export async function PATCH(
     if (body.edges !== undefined) {
       updateData.edges = body.edges
     }
+    if (body.marketing !== undefined) {
+      updateData.marketing = body.marketing
+    }
 
     const [updatedWorkflow] = await db
       .update(workflows)

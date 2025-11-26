@@ -68,6 +68,7 @@ export async function POST(request: Request) {
         description: body.description,
         nodes,
         edges: body.edges,
+        marketing: body.marketing,
         userId: session.user.id,
       })
       .returning()

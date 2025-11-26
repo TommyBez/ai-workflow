@@ -4,13 +4,16 @@
  * without code generation or eval()
  */
 
+import type { briefStep } from './brief'
 import type { conditionStep } from './condition'
 import type { createTicketStep } from './create-ticket'
 import type { databaseQueryStep } from './database-query'
 import type { generateImageStep } from './generate-image'
 import type { generateTextStep } from './generate-text'
+import type { generateVideoStep } from './generate-video'
 import type { httpRequestStep } from './http-request'
 import type { logNodeCompleteStep, logNodeStartStep } from './logging'
+import type { postProcessingStep } from './post-processing'
 import type { sendEmailStep } from './send-email'
 import type { sendSlackMessageStep } from './send-slack-message'
 
@@ -19,6 +22,10 @@ export type StepFunction = (input: Record<string, unknown>) => Promise<unknown>
 
 // Registry of all available steps
 export const stepRegistry: Record<string, StepFunction> = {
+  Brief: async (input) =>
+    (await import('./brief')).briefStep(
+      input as Parameters<typeof briefStep>[0],
+    ),
   'HTTP Request': async (input) =>
     (await import('./http-request')).httpRequestStep(
       input as Parameters<typeof httpRequestStep>[0],
@@ -54,6 +61,14 @@ export const stepRegistry: Record<string, StepFunction> = {
   'Generate Image': async (input) =>
     (await import('./generate-image')).generateImageStep(
       input as Parameters<typeof generateImageStep>[0],
+    ),
+  'Generate Video': async (input) =>
+    (await import('./generate-video')).generateVideoStep(
+      input as Parameters<typeof generateVideoStep>[0],
+    ),
+  'Post-processing': async (input) =>
+    (await import('./post-processing')).postProcessingStep(
+      input as Parameters<typeof postProcessingStep>[0],
     ),
   'Log Node Start': async (input) =>
     (await import('./logging')).logNodeStartStep(
